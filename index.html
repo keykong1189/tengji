@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>藤记 · 听书录音与笔记</title>
+<style>
+:root{
+  --bg:#F9F8F6; --ink:#2C3E50; --muted:#8B9597; --line:#E7E9E6;
+  --green:#7A9D96; --green-deep:#5F837B; --green-soft:#EAF1EF;
+  --read:#EDF2F4; --note:#F7F2E7; --paper:#FFFDF9;
+  --shadow:0 6px 22px rgba(44,62,80,.07);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{
+  background:#EDEBE7;color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:15px;line-height:1.7;
+}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+#app{
+  position:relative;width:100%;max-width:430px;height:100dvh;margin:0 auto;
+  background:var(--bg);overflow:hidden;display:flex;flex-direction:column;
+}
+body.native{overflow:hidden}
+body.native #app{max-width:none;height:100dvh;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+body.native .topbar{padding-top:0}
+@media(min-width:600px){
+  body{display:flex;align-items:center;justify-content:center}
+  #app{height:min(880px,calc(100dvh - 40px));border-radius:28px;box-shadow:0 24px 70px rgba(44,62,80,.18)}
+  .capsule,.select-bar{bottom:30px}
+}
+.page{flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:24px;scrollbar-width:none;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+.page::-webkit-scrollbar{display:none}
+.page.detail{padding-bottom:84px;padding-right:22px}
+.topbar{
+  position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;
+  min-height:58px;padding:12px 20px 8px;background:rgba(249,248,246,.92);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.topbar .left,.topbar .right{display:flex;align-items:center;gap:14px;min-width:80px}
+.topbar .right{justify-content:flex-end}
+.txt-btn{font-size:14px;color:var(--green-deep);padding:6px 2px;transition:all .2s;display:inline-flex;align-items:center;gap:3px}
+.txt-btn .svg{width:15px;height:15px}
+.txt-btn:hover{color:var(--ink)}
+.txt-btn.muted{color:var(--muted)}
+.txt-btn.danger{color:#B97066}
+.brand{font-size:13px;letter-spacing:.18em;color:var(--muted)}
+.icon-btn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;transition:all .2s}
+.icon-btn:hover{background:var(--green-soft)}
+.svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* shelf */
+.shelf-head{padding:8px 22px 18px}
+.shelf-head h1{margin:0;font-size:27px;line-height:1.3;font-weight:700;letter-spacing:-.02em}
+.shelf-head p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px 16px;padding:0 22px}
+.book-tile{transition:transform .2s;position:relative}
+.book-tile:active{transform:scale(.96)}
+.cover{
+  aspect-ratio:3/4;border-radius:18px 22px 17px 20px;box-shadow:0 10px 26px rgba(44,62,80,.13);
+  display:flex;flex-direction:column;justify-content:flex-end;padding:16px;
+  color:#fff;position:relative;overflow:hidden;transition:all .2s;
+}
+.cover:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(0,0,0,.12))}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.cover .cover-title{position:relative;z-index:1;font-size:17px;font-weight:700;line-height:1.4;text-shadow:0 1px 6px rgba(0,0,0,.2)}
+.cover .cover-sub{position:relative;z-index:1;font-size:11px;opacity:.85;margin-top:2px}
+.book-meta{padding:9px 2px 0}
+.book-meta strong{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.book-meta span{font-size:11px;color:var(--muted)}
+.del-badge{position:absolute;top:-6px;right:-6px;width:34px;height:34px;border-radius:50%;background:#B97066;color:#fff;font-size:20px;line-height:1;display:grid;place-items:center;box-shadow:0 4px 12px rgba(185,112,102,.4);z-index:5;border:2px solid var(--bg)}
+.import-badge{position:absolute;top:10px;left:10px;z-index:4;font-size:10px;line-height:1;padding:5px 8px;border-radius:999px;background:rgba(255,255,255,.88);color:var(--green-deep);box-shadow:0 2px 8px rgba(44,62,80,.12)}
+.empty{padding:80px 30px;text-align:center;color:var(--muted)}
+.empty svg{width:46px;height:46px;opacity:.5;margin-bottom:12px}
+
+/* chapters */
+.info-card{margin:4px 22px 20px;padding:18px;border-radius:20px 24px 18px 22px;background:#fff;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.info-card:before{content:"";position:absolute;right:6px;bottom:2px;width:64px;height:32px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30'%3E%3Cg fill='none' stroke='%237A9D96' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M6 28C9 18 13 11 20 5'/%3E%3Cpath d='M18 28C21 19 27 12 34 8'/%3E%3Cpath d='M30 28C34 20 41 14 50 10'/%3E%3Cpath d='M44 28C47 21 52 17 58 15'/%3E%3C/g%3E%3C/svg%3E") no-repeat right bottom;background-size:contain;opacity:.35}
+.info-card>*{position:relative;z-index:1}
+.info-card h2{margin:0;font-size:20px;line-height:1.4}
+.info-card .info-sub{font-size:12px;color:var(--muted);margin:3px 0 8px}
+.info-card .desc-wrap{position:relative}
+.info-card p{margin:0;font-size:13px;color:#667276;line-height:1.75;padding-right:42px}
+.info-card p.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.desc-toggle{position:absolute;right:0;top:0;font-size:12px;color:var(--green-deep);padding-left:2px;transition:all .2s}
+.desc-toggle:hover{color:var(--ink)}
+.modal-hint{font-size:11px;color:var(--muted);line-height:1.6;margin-top:6px}
+.search-box{display:flex;align-items:center;gap:10px;padding:10px 13px;border-radius:15px;background:#fff;box-shadow:var(--shadow);color:var(--muted)}
+.search-box input{flex:1;min-width:0;border:0;outline:none;background:transparent;font-size:14px}
+.search-results{max-height:52vh;overflow-y:auto;margin-top:14px}
+.search-item{width:100%;text-align:left;display:block;padding:12px 4px;border-bottom:1px solid var(--line)}
+.search-item strong{display:block;font-size:13px;font-weight:600}
+.search-item small{display:block;font-size:11px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.search-item .hit{color:var(--green-deep)}
+.help-body{font-size:13px;line-height:1.8;color:#556164;padding-right:2px}
+.help-body h4{margin:16px 0 6px;font-size:14px;color:var(--ink)}
+.help-body h4:first-child{margin-top:4px}
+.help-body ol,.help-body ul{margin:4px 0;padding-left:20px}
+.help-body li{margin-bottom:4px}
+.help-body code{background:#ECEFEC;border-radius:4px;padding:1px 5px;font-size:12px;color:var(--green-deep)}
+.help-body .warn{color:#B97066}
+.group-label{font-size:12px;color:var(--muted);letter-spacing:.08em;margin:0 24px 10px}
+.chapter-list{margin:0 22px;background:#fff;border-radius:18px 22px 17px 20px;box-shadow:var(--shadow);overflow:hidden}
+.chapter-row{position:relative;display:flex;align-items:center;gap:14px;padding:15px 16px;transition:all .2s;cursor:pointer}
+.chapter-row+.chapter-row{border-top:1px solid #F1F1EE}
+.chapter-row:hover{background:#FAFAF7}
+.chapter-row:active{background:var(--green-soft)}
+.chapter-num{font-size:12px;color:var(--green);letter-spacing:.06em;font-weight:600;flex:0 0 26px}
+.chapter-info{flex:1;min-width:0}
+.chapter-info strong{display:block;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chapter-info small{font-size:11px;color:var(--muted)}
+.chapter-row .del-badge{top:9px;right:9px}
+.rename-badge{position:absolute;top:9px;right:43px;width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;box-shadow:0 3px 10px rgba(122,157,150,.32);z-index:3}
+.rename-badge .svg{width:13px;height:13px;stroke-width:2}
+.chevron{width:16px;height:16px;stroke:#B9C2C0;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chapter-create{padding:22px 22px 10px}
+.chapter-empty{padding:26px 16px;text-align:center;color:var(--muted);font-size:13px}
+
+/* form */
+.form-wrap{padding:16px 22px 30px}
+.section-label{font-size:12px;color:var(--muted);letter-spacing:.06em;margin:0 0 8px 2px}
+.form-main{display:flex;gap:18px;align-items:flex-start}
+.cover-upload{
+  flex:0 0 132px;aspect-ratio:3/4;border-radius:16px;background:#F0F0EC;
+  border:1.5px dashed #CFD6D1;display:grid;place-items:center;overflow:hidden;
+  position:relative;cursor:pointer;transition:all .2s;color:var(--muted);font-size:12px;text-align:center
+}
+.cover-upload:hover{border-color:var(--green);background:var(--green-soft)}
+.cover-upload img{width:100%;height:100%;object-fit:cover}
+.cover-upload .plus{font-size:26px;color:var(--green);line-height:1;display:block;margin-bottom:6px}
+.fields{flex:1;min-width:0}
+.field{margin-bottom:18px}
+.field input,.field textarea,.sheet textarea{
+  width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;
+  padding:8px 2px;outline:none;transition:all .2s;border-radius:0;resize:none
+}
+.field input{font-size:18px;font-weight:600}
+.field input.author{font-size:15px;font-weight:400}
+.field textarea{font-size:14px;line-height:1.8;min-height:110px}
+.field input:focus,.field textarea:focus,.sheet textarea:focus{border-color:var(--green)}
+.field input::placeholder,.field textarea::placeholder,.sheet textarea::placeholder{color:#BBC3C1}
+.save-bar{margin-top:26px}
+.primary-btn{
+  width:100%;padding:14px;border-radius:14px;background:var(--green);color:#fff;font-weight:600;
+  box-shadow:0 6px 18px rgba(122,157,150,.28);transition:all .2s
+}
+.primary-btn:hover{background:var(--green-deep)}
+.primary-btn:active{transform:scale(.98)}
+
+/* detail */
+.detail-head{padding:8px 22px 14px}
+.detail-head h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em}
+.detail-head .sub{font-size:12px;color:var(--muted);margin-top:2px}
+.feed{position:relative;padding:6px 22px 0 44px}
+.feed:before{content:"";position:absolute;left:20px;top:14px;bottom:10px;width:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0C2 20 18 40 10 60S2 100 10 120' fill='none' stroke='%23C9D9D2' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") repeat-y center top;background-size:20px 120px;opacity:.9;-webkit-mask-image:linear-gradient(180deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(180deg,transparent,#000 6%,#000 94%,transparent)}
+.feed-item{position:relative;margin-bottom:16px;transition:all .2s}
+.feed-item.focused .card{outline:2px solid var(--green);outline-offset:3px}
+.star-btn{position:absolute;right:8px;top:6px;z-index:4;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;color:rgba(44,62,80,.28);transition:all .2s}
+.star-btn .svg{width:15px;height:15px}
+.star-btn:hover{background:rgba(255,255,255,.6)}
+.star-btn.on{color:#D8A55F}
+.star-btn.on .svg{fill:currentColor}
+.copy-btn{position:absolute;z-index:4;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;color:var(--muted);transition:all .2s}
+.copy-btn .svg{width:13px;height:13px}
+.copy-btn:hover{background:rgba(255,255,255,.65);color:var(--green-deep)}
+.copy-btn.card-copy{right:36px;top:7px}
+.copy-btn.note-copy{right:6px;top:6px}
+.feed-item:before{content:"";position:absolute;left:-27px;top:52px;width:11px;height:6px;border-radius:100% 0 100% 0;background:#BED3CB;transform:rotate(34deg);opacity:.75;z-index:1}
+.feed-item:nth-child(even):before{left:-20px;top:78px;transform:rotate(-146deg);opacity:.6}
+.feed:after{content:"";position:absolute;left:22px;top:2px;width:10px;height:5px;border-radius:100% 0 100% 0;background:#BED3CB;transform:rotate(-35deg);opacity:.8}
+.feed-dot{position:absolute;left:-22px;top:21px;width:10px;height:10px;border-radius:70% 0 70% 0;background:var(--green);border:2px solid var(--bg);transform:rotate(45deg);box-shadow:0 0 0 3px rgba(122,157,150,.12);z-index:2}
+.feed-time{font-size:11px;color:var(--muted);padding-left:2px;margin-bottom:5px;display:block}
+.card{border-radius:20px 24px 19px 22px;padding:15px 16px;box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.6);position:relative;overflow:hidden;transition:all .2s}
+.card>*:not(.star-btn):not(.copy-btn):not(.note-badge){position:relative;z-index:1}
+.card:before{content:"";position:absolute;right:6px;bottom:2px;width:58px;height:30px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30'%3E%3Cg fill='none' stroke='%237A9D96' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M6 28C9 18 13 11 20 5'/%3E%3Cpath d='M18 28C21 19 27 12 34 8'/%3E%3Cpath d='M30 28C34 20 41 14 50 10'/%3E%3Cpath d='M44 28C47 21 52 17 58 15'/%3E%3C/g%3E%3C/svg%3E") no-repeat right bottom;background-size:contain;opacity:.5;pointer-events:none;z-index:0}
+.card:after{content:"";position:absolute;right:42px;top:12px;width:16px;height:16px;background:radial-gradient(circle at 50% 50%,#E8C9A0 0 2px,transparent 2.5px),radial-gradient(circle at 50% 18%,#D8A9A2 0 3.5px,transparent 4px),radial-gradient(circle at 82% 42%,#D8A9A2 0 3.5px,transparent 4px),radial-gradient(circle at 70% 80%,#D8A9A2 0 3.5px,transparent 4px),radial-gradient(circle at 30% 80%,#D8A9A2 0 3.5px,transparent 4px),radial-gradient(circle at 18% 42%,#D8A9A2 0 3.5px,transparent 4px);opacity:.55;pointer-events:none;z-index:0}
+.card.read{background:var(--read)}
+.card.read:before{opacity:.55}
+.card.thought{background:var(--note)}
+.card.thought:before{opacity:.48}
+.card.text{background:var(--paper)}
+.card.text:before{opacity:.38}
+.card.text:after{opacity:.35}
+.card-top{display:flex;align-items:center;gap:12px}
+.play-btn{width:42px;height:42px;flex:0 0 42px;border-radius:50%;background:rgba(255,255,255,.82);display:grid;place-items:center;color:var(--green-deep);box-shadow:0 3px 10px rgba(44,62,80,.08);transition:all .2s}
+.play-btn:hover{transform:scale(1.06)}
+.play-btn:active{transform:scale(.94)}
+.play-btn .svg{width:18px;height:18px}
+.card-info{flex:1;min-width:0}
+.card-info .name{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card-info .meta{font-size:11px;color:var(--muted);margin-top:1px}
+.card-progress{margin-top:12px;height:6px;border-radius:999px;background:rgba(122,157,150,.18);position:relative;cursor:pointer}
+.card-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#A9C6BE,#7A9D96);border-radius:999px;position:relative;transition:width .12s linear}
+.card-progress i:after{content:"";position:absolute;right:-5px;top:-4px;width:13px;height:13px;background:radial-gradient(circle at 50% 50%,#E8C9A0 0 2px,transparent 2.4px),radial-gradient(circle at 50% 16%,#D8A9A2 0 3.2px,transparent 3.6px),radial-gradient(circle at 84% 42%,#D8A9A2 0 3.2px,transparent 3.6px),radial-gradient(circle at 72% 82%,#D8A9A2 0 3.2px,transparent 3.6px),radial-gradient(circle at 28% 82%,#D8A9A2 0 3.2px,transparent 3.6px),radial-gradient(circle at 16% 42%,#D8A9A2 0 3.2px,transparent 3.6px)}
+.card-progress:after{content:"";position:absolute;right:-2px;top:-9px;width:50px;height:22px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30'%3E%3Cg fill='none' stroke='%237A9D96' stroke-width='1.6' stroke-linecap='round' opacity='.7'%3E%3Cpath d='M8 28C11 19 15 12 22 6'/%3E%3Cpath d='M20 28C23 20 29 14 36 9'/%3E%3Cpath d='M32 28C36 20 43 15 52 11'/%3E%3C/g%3E%3C/svg%3E") no-repeat right bottom;background-size:contain;pointer-events:none}
+.card.thought .card-progress{margin-right:50px}
+.text-body{font-size:14px;line-height:1.85;white-space:pre-wrap;word-break:break-word}
+.note-badge{position:absolute;right:10px;bottom:10px;z-index:3;display:flex;align-items:center;gap:5px;padding:4px 9px 4px 7px;border-radius:12px 14px 11px 13px;background:rgba(255,253,246,.84);color:var(--green-deep);font-size:11px;line-height:1;box-shadow:0 2px 8px rgba(44,62,80,.06);transition:all .2s}
+.note-badge:before{content:"";flex:0 0 12px;width:12px;height:12px;background:radial-gradient(circle at 50% 50%,#E8C9A0 0 1.8px,transparent 2.2px),radial-gradient(circle at 50% 16%,#D8A9A2 0 3px,transparent 3.4px),radial-gradient(circle at 84% 42%,#D8A9A2 0 3px,transparent 3.4px),radial-gradient(circle at 72% 82%,#D8A9A2 0 3px,transparent 3.4px),radial-gradient(circle at 28% 82%,#D8A9A2 0 3px,transparent 3.4px),radial-gradient(circle at 16% 42%,#D8A9A2 0 3px,transparent 3.4px)}
+.note-badge:hover{background:var(--green-soft)}
+.note-badge.active{background:var(--green-soft);color:var(--green-deep)}
+.note-bubble{position:relative;margin:11px 12px 0 6px;background:#FFFDF6;border-radius:16px 19px 15px 18px;padding:12px 14px;box-shadow:var(--shadow);font-size:13px;line-height:1.75;color:#5C6668}
+.note-bubble:before{content:"";position:absolute;top:-6px;right:22px;width:12px;height:12px;background:#FFFDF6;transform:rotate(45deg);border-radius:2px}
+.note-bubble:after{content:"";position:absolute;left:10px;bottom:-4px;width:30px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30'%3E%3Cg fill='none' stroke='%237A9D96' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 28C9 18 13 11 20 5'/%3E%3Cpath d='M18 28C21 19 27 12 34 8'/%3E%3Cpath d='M30 28C34 20 41 14 50 10'/%3E%3C/g%3E%3C/svg%3E") no-repeat;background-size:contain;opacity:.45}
+.note-bubble textarea{width:100%;min-height:70px;border:0;background:transparent;outline:none;resize:none;font-size:13px;line-height:1.75}
+.note-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:4px}
+.note-actions button{font-size:12px;color:var(--green-deep)}
+.note-actions .cancel{color:var(--muted)}
+.note-actions .danger{color:#B97066;margin-right:auto}
+.del-entry{position:absolute;left:-38px;top:20px;width:24px;height:24px;border-radius:50%;background:#B97066;color:#fff;font-size:15px;line-height:1;display:grid;place-items:center}
+.edit-entry-badge{position:absolute;right:-9px;top:12px;width:27px;height:27px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;box-shadow:0 3px 10px rgba(122,157,150,.32);z-index:3}
+.edit-entry-badge .svg{width:13px;height:13px;stroke-width:2}
+.feed-item.editing .feed-time{display:inline;margin:0;padding-left:0;line-height:26px}
+.feed-head{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.feed-head .pick{display:grid;place-items:center;width:20px;height:26px;cursor:pointer}
+.feed-head input{width:16px;height:16px;accent-color:var(--green);margin:0;cursor:pointer}
+.row-actions{margin-left:auto;display:flex;gap:6px}
+.row-actions button{width:26px;height:26px;border-radius:9px;background:#fff;box-shadow:0 2px 8px rgba(44,62,80,.08);display:grid;place-items:center;color:var(--green-deep);transition:all .2s}
+.row-actions button .svg{width:13px;height:13px;stroke-width:2}
+.row-actions button.del{color:#B97066;font-size:16px;line-height:1}
+.row-actions button:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(44,62,80,.14)}
+.select-bar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:8;display:flex;gap:8px;align-items:center;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 6px 22px rgba(44,62,80,.12);white-space:nowrap}
+.select-bar button{font-size:12px;padding:5px 10px;border-radius:999px;transition:all .2s}
+.select-bar .del{background:#B97066;color:#fff}
+.select-bar .plain{color:var(--green-deep)}
+
+/* capsule */
+.capsule{
+  position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:8;
+  display:flex;gap:6px;padding:7px 10px 6px;border-radius:999px;
+  background:rgba(255,255,255,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 6px 22px rgba(44,62,80,.11);border:1px solid rgba(255,255,255,.72)
+}
+.cap-btn{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:52px}
+.cap-circle{width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center;color:var(--green-deep);box-shadow:0 3px 10px rgba(44,62,80,.08);transition:all .2s}
+.cap-circle .svg{width:17px;height:17px}
+.cap-btn:hover .cap-circle{transform:translateY(-2px)}
+.cap-btn:active .cap-circle{transform:scale(.93)}
+.cap-btn span{font-size:9px;color:#6E7A7B;white-space:nowrap;letter-spacing:.02em}
+.cap-btn.rec .cap-circle{color:#B97066}
+.cap-btn.pulsing .cap-circle{animation:pulse 1.4s infinite;background:#F4E7E3;color:#B97066}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(185,112,102,.42)}50%{box-shadow:0 0 0 14px rgba(185,112,102,0)}}
+.rec-strip{position:absolute;top:66px;left:50%;transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:10px;background:rgba(44,62,80,.9);color:#fff;padding:8px 16px;border-radius:999px;font-size:13px;box-shadow:var(--shadow)}
+.rec-dot{width:8px;height:8px;border-radius:50%;background:#E07B70;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.rec-strip button{color:#fff;font-size:12px;font-weight:600}
+
+/* edge dock + FAB */
+.edge{position:absolute;inset:0;z-index:8;pointer-events:none}
+.speed-pop{position:absolute;right:14px;top:62px;z-index:12;pointer-events:auto;display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:14px;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 26px rgba(44,62,80,.16)}
+.speed-opt{padding:7px 16px;border-radius:9px;font-size:12px;color:var(--ink);text-align:center}
+.speed-opt.active{background:var(--green-soft);color:var(--green-deep);font-weight:600}
+.edge-fab{position:absolute;inset:0;pointer-events:none}
+.dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);pointer-events:auto;display:flex;gap:4px;padding:5px;border-radius:999px;background:rgba(255,255,255,.84);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 6px 22px rgba(44,62,80,.12);border:1px solid rgba(255,255,255,.75);overflow:hidden}
+.dock:before{content:"";position:absolute;inset:0;border-radius:inherit;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 30'%3E%3Cg fill='none' stroke='%237A9D96' stroke-width='1.3' stroke-linecap='round' opacity='.45'%3E%3Cpath d='M8 28C11 20 15 14 22 9'/%3E%3Cpath d='M20 28C23 21 29 15 36 11'/%3E%3Cpath d='M78 28C81 20 85 14 92 9'/%3E%3Cpath d='M90 28C93 21 99 15 106 11'/%3E%3C/g%3E%3Cg fill='%23D8A9A2' opacity='.38'%3E%3Ccircle cx='52' cy='12' r='3'/%3E%3Ccircle cx='58' cy='16' r='2.4'/%3E%3Ccircle cx='122' cy='12' r='3'/%3E%3Ccircle cx='128' cy='16' r='2.4'/%3E%3C/g%3E%3C/svg%3E") repeat-x center bottom;background-size:140px 30px;opacity:.55;pointer-events:none}
+.dock-item{position:relative;z-index:1;display:flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;color:var(--muted);font-size:12px;white-space:nowrap;transition:all .2s}
+.dock-item .svg{width:18px;height:18px;stroke-width:2}
+.dock-item .dock-label{display:none}
+.dock-item.active{background:var(--green);color:#fff;box-shadow:0 4px 14px rgba(122,157,150,.3)}
+.dock-item.active .svg{color:inherit}
+.dock-item.active .dock-label{display:inline}
+
+/* settings */
+.settings-body{padding:8px 22px}
+.group{margin-bottom:22px}
+.group h3{font-size:12px;color:var(--muted);font-weight:500;letter-spacing:.06em;margin:0 0 8px 4px}
+.list-card{background:#fff;border-radius:18px 22px 17px 20px;box-shadow:var(--shadow);overflow:hidden}
+.row{width:100%;display:flex;align-items:center;gap:12px;padding:15px 16px;text-align:left;transition:all .2s}
+.row+.row{border-top:1px solid #F1F1EE}
+.storage-row{display:block}
+.storage-head{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.storage-head span{font-size:11px;color:var(--muted)}
+.storage-bar{height:6px;border-radius:999px;background:var(--green-soft);overflow:hidden;margin:10px 0 8px}
+.storage-bar i{display:block;height:100%;background:var(--green);border-radius:999px;transition:width .3s}
+.storage-row small{font-size:11px;color:var(--muted);line-height:1.6}
+.row:hover{background:#FAFAF7}
+.row .row-txt{flex:1}
+.row .row-txt strong{display:block;font-size:14px;font-weight:600}
+.row .row-txt small{font-size:11px;color:var(--muted)}
+.row .svg{color:var(--green)}
+.about-note{font-size:12px;color:var(--muted);line-height:1.9;padding:0 6px}
+
+/* modal & toast */
+#modal{position:fixed;inset:0;z-index:20;pointer-events:none}
+body.modal-open .page,body.modal-open #app{overflow:hidden;overscroll-behavior:none}
+#modal.open{pointer-events:auto}
+.overlay{position:absolute;inset:0;background:rgba(44,62,80,.32);opacity:0;transition:opacity .2s}
+#modal.open .overlay{opacity:1}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:82%;overflow-y:auto;background:var(--bg);border-radius:24px 24px 0 0;padding:20px 22px 28px;transform:translateY(100%);transition:transform .25s ease;box-shadow:0 -10px 30px rgba(44,62,80,.12)}
+.cloud-options{display:flex;flex-direction:column;gap:10px}
+.cloud-opt{width:100%;text-align:left;padding:14px 16px;border-radius:16px;background:#fff;box-shadow:var(--shadow);transition:all .2s}
+.cloud-opt:hover{background:var(--green-soft)}
+.cloud-opt strong{display:block;font-size:14px}
+.cloud-opt small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.modal-btns{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.modal-btns button{flex:1;min-width:90px;padding:11px 8px;border-radius:12px;font-size:13px;transition:all .2s}
+.modal-btns .ok{background:var(--green);color:#fff}
+.modal-btns .plain{background:#EDEDE9;color:var(--ink)}
+.modal-btns .danger{background:#F4E7E3;color:#B97066}
+#modal.open .sheet{transform:translateY(0)}
+.sheet h3{margin:0 0 14px;font-size:17px}
+.modal-input{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;padding:10px 2px;outline:none;font-size:16px;transition:all .2s}
+.modal-input:focus{border-color:var(--green)}
+.sheet-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+.sheet-actions button{padding:9px 20px;border-radius:12px;font-size:14px;transition:all .2s}
+.sheet-actions .ok{background:var(--green);color:#fff}
+.sheet-actions .cancel{background:#EDEDE9;color:var(--muted)}
+.toast{position:absolute;top:72px;left:50%;transform:translate(-50%,-12px);z-index:30;background:rgba(44,62,80,.92);color:#fff;font-size:13px;padding:9px 16px;border-radius:14px;opacity:0;pointer-events:none;transition:all .2s;text-align:center;max-width:90%;line-height:1.6;display:flex;align-items:center;gap:14px}
+.toast span{white-space:nowrap}
+.toast button{pointer-events:auto;color:#A8D3CB;font-weight:600;flex:0 0 auto;padding:0}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.hidden{display:none!important}
+
+/* organic decoration */
+.decor{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.decor svg{position:absolute;width:200px;height:auto}
+.decor .top-sprig{top:-26px;right:-44px;opacity:.5;transform-origin:top right;animation:sway 9s ease-in-out infinite alternate}
+.decor .bottom-sprig{bottom:58px;left:-66px;width:220px;opacity:.38;transform-origin:bottom left;animation:sway 11s ease-in-out -3s infinite alternate-reverse}
+@keyframes sway{from{transform:rotate(-2deg)}to{transform:rotate(2.5deg)}}
+@media(prefers-reduced-motion:reduce){.decor svg{animation:none}}
+#screen{position:relative;z-index:1}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="decor" aria-hidden="true">
+    <svg class="top-sprig" viewBox="0 0 200 200" fill="none">
+      <g stroke="#8FAFA7" stroke-width="1.6" stroke-linecap="round">
+        <path d="M198 -10C180 22 176 56 146 84c-24 22-52 25-74 50-14 16-22 34-24 54"/>
+        <path d="M172 38c-18 0-30 10-36 26"/>
+        <path d="M148 84c-18-4-32 4-40 20"/>
+        <path d="M112 122c-18-3-31 6-38 22"/>
+      </g>
+      <g fill="#9FBFB7">
+        <ellipse cx="165" cy="30" rx="14" ry="6" transform="rotate(-42 165 30)"/>
+        <ellipse cx="144" cy="56" rx="12" ry="5.5" transform="rotate(28 144 56)"/>
+        <ellipse cx="130" cy="92" rx="13" ry="6" transform="rotate(-38 130 92)"/>
+        <ellipse cx="102" cy="106" rx="11" ry="5" transform="rotate(34 102 106)"/>
+        <ellipse cx="86" cy="136" rx="12" ry="5.5" transform="rotate(-34 86 136)"/>
+        <ellipse cx="62" cy="158" rx="10" ry="4.5" transform="rotate(30 62 158)"/>
+      </g>
+      <g fill="#D8A9A2">
+        <g transform="translate(138 64)"><circle r="3"/><circle cy="-6" r="4"/><circle cx="6" cy="-2" r="4"/><circle cx="4" cy="5" r="4"/><circle cx="-4" cy="5" r="4"/><circle cx="-6" cy="-2" r="4"/></g>
+        <g transform="translate(76 146) scale(.75)"><circle r="3"/><circle cy="-6" r="4"/><circle cx="6" cy="-2" r="4"/><circle cx="4" cy="5" r="4"/><circle cx="-4" cy="5" r="4"/><circle cx="-6" cy="-2" r="4"/></g>
+      </g>
+      <circle cx="138" cy="64" r="2.4" fill="#E8C9A0"/>
+      <circle cx="76" cy="146" r="1.8" fill="#E8C9A0"/>
+    </svg>
+    <svg class="bottom-sprig" viewBox="0 0 220 170" fill="none">
+      <g stroke="#8FAFA7" stroke-width="1.5" stroke-linecap="round">
+        <path d="M-8 172C22 148 30 116 60 96c24-16 50-14 72-36 14-14 22-30 24-48"/>
+        <path d="M42 118c16 4 28-2 36-16"/>
+        <path d="M86 78c16 6 30 0 38-14"/>
+        <path d="M124 44c14 5 26 0 32-12"/>
+      </g>
+      <g fill="#9FBFB7">
+        <ellipse cx="36" cy="126" rx="15" ry="6" transform="rotate(36 36 126)"/>
+        <ellipse cx="62" cy="100" rx="12" ry="5.5" transform="rotate(-38 62 100)"/>
+        <ellipse cx="88" cy="94" rx="13" ry="6" transform="rotate(32 88 94)"/>
+        <ellipse cx="112" cy="66" rx="12" ry="5" transform="rotate(-36 112 66)"/>
+        <ellipse cx="138" cy="58" rx="11" ry="5" transform="rotate(30 138 58)"/>
+        <ellipse cx="160" cy="30" rx="12" ry="5.5" transform="rotate(-30 160 30)"/>
+      </g>
+      <g fill="#D8A9A2" opacity=".9">
+        <g transform="translate(58 104) scale(.8)"><circle r="3"/><circle cy="-6" r="4"/><circle cx="6" cy="-2" r="4"/><circle cx="4" cy="5" r="4"/><circle cx="-4" cy="5" r="4"/><circle cx="-6" cy="-2" r="4"/></g>
+        <g transform="translate(130 50) scale(.65)"><circle r="3"/><circle cy="-6" r="4"/><circle cx="6" cy="-2" r="4"/><circle cx="4" cy="5" r="4"/><circle cx="-4" cy="5" r="4"/><circle cx="-6" cy="-2" r="4"/></g>
+      </g>
+      <circle cx="58" cy="104" r="1.8" fill="#E8C9A0"/>
+      <circle cx="130" cy="50" r="1.4" fill="#E8C9A0"/>
+    </svg>
+  </div>
+  <main id="screen" class="page"></main>
+  <div id="edge" class="edge"></div>
+  <div id="modal"><div class="overlay" data-action="modal-close"></div><div class="sheet" id="sheet"></div></div>
+  <div class="toast" id="toast"></div>
+  <input type="file" id="importZip" accept=".zip,application/zip" hidden>
+</div>
+
+<script>
+(function(){
+'use strict';
+var STORE_KEY='audiobook_prototype_v1';
+var NATIVE=!!(window.AndroidBridge&&window.AndroidBridge.loadData);
+function nativeCall(name,args){
+  if(!NATIVE||typeof window.AndroidBridge[name]!=='function')return null;
+  try{return window.AndroidBridge[name].apply(window.AndroidBridge,args||[])}catch(e){return null}
+}
+function readStore(){try{return NATIVE?nativeCall('loadData',[]):localStorage.getItem(STORE_KEY)}catch(e){return null}}
+function readPref(k){try{return NATIVE?nativeCall('readPref',[k]):localStorage.getItem(k)}catch(e){return null}}
+function writePref(k,v){try{if(NATIVE)nativeCall('writePref',[k,String(v)]);else localStorage.setItem(k,String(v))}catch(e){}}
+var $=function(s,r){return (r||document).querySelector(s)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var uid=function(){return 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
+var fmt=function(sec){sec=Math.max(0,Math.round(sec||0));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')};
+var timeLabel=function(ts){var d=new Date(ts);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+
+/* ---------- icons ---------- */
+var I={
+ back:'<svg class="svg" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',
+ play:'<svg class="svg" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></svg>',
+ pause:'<svg class="svg" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="2.5"/></svg>',
+ text:'<svg class="svg" viewBox="0 0 24 24"><path d="M4 6h16M4 12h12M4 18h8"/></svg>',
+ mic:'<svg class="svg" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+ book:'<svg class="svg" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H19"/></svg>',
+ gear:'<svg class="svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>',
+ down:'<svg class="svg" viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M4 20h16"/></svg>',
+ trash:'<svg class="svg" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+ upload:'<svg class="svg" viewBox="0 0 24 24"><path d="M12 16V4M7 8l5-5 5 5M4 20h16"/></svg>',
+ camera:'<svg class="svg" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+ edit:'<svg class="svg" viewBox="0 0 24 24"><path d="M4 20h4l11-11-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+ plus:'<svg class="svg" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+ search:'<svg class="svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4.5 4.5"/></svg>',
+ star:'<svg class="svg" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/></svg>',
+ copy:'<svg class="svg" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>'
+};
+
+/* ---------- utils ---------- */
+function bytesToBase64(bytes){var bin='',chunk=0x8000;for(var i=0;i<bytes.length;i+=chunk){bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk))}return btoa(bin)}
+function dataUrlToBytes(url){var b64=url.split(',')[1],bin=atob(b64),out=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out}
+function audioExt(url){var m=url.match(/^data:audio\/([^;]+)/);if(!m)return'webm';return /wav/i.test(m[1])?'wav':m[1]==='mpeg'?'mp3':m[1]}
+function toneDataURL(sec,freq){
+  var sr=8000,n=sec*sr,buf=new ArrayBuffer(44+n),dv=new DataView(buf);
+  function w(o,s){for(var i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i))}
+  w(0,'RIFF');dv.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);
+  dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr,true);
+  dv.setUint16(32,1,true);dv.setUint16(34,8,true);w(36,'data');dv.setUint32(40,n,true);
+  for(var i=0;i<n;i++){dv.setUint8(44+i,Math.max(0,Math.min(255,128+Math.round(46*Math.sin(2*Math.PI*freq*i/sr)))))}
+  return 'data:audio/wav;base64,'+bytesToBase64(new Uint8Array(buf));
+}
+function blobToDataURL(blob){return new Promise(function(res){var r=new FileReader();r.onload=function(){res(r.result)};r.readAsDataURL(blob)})}
+function probeDuration(url){return new Promise(function(res){var a=new Audio(),done=false;function fin(v){if(!done){done=true;res(v)}}a.preload='metadata';a.onloadedmetadata=function(){fin(isFinite(a.duration)?a.duration:0)};a.onerror=function(){fin(0)};a.src=url;setTimeout(function(){fin(0)},1800)})}
+
+/* ---------- ZIP (STORE, no dependency) ---------- */
+var CRC_TABLE=(function(){var t=new Uint32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0}return t})();
+function crc32(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=CRC_TABLE[(c^b[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function dosTime(d){return ((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF}
+function dosDate(d){return (((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF}
+function buildZip(files){
+  var enc=new TextEncoder(),parts=[],central=[],offset=0,now=new Date(),cdSize=0;
+  files.forEach(function(f){
+    var name=enc.encode(f.name),data=f.data,crc=crc32(data);
+    var lh=new Uint8Array(30+name.length),lv=new DataView(lh.buffer);
+    lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0x0800,true);lv.setUint16(8,0,true);
+    lv.setUint16(10,dosTime(now),true);lv.setUint16(12,dosDate(now),true);lv.setUint32(14,crc,true);
+    lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);lv.setUint16(26,name.length,true);
+    lh.set(name,30);parts.push(lh,data);
+    var ch=new Uint8Array(46+name.length),cv=new DataView(ch.buffer);
+    cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);
+    cv.setUint16(10,0,true);cv.setUint16(12,dosTime(now),true);cv.setUint16(14,dosDate(now),true);
+    cv.setUint32(16,crc,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);
+    cv.setUint16(28,name.length,true);cv.setUint32(42,offset,true);ch.set(name,46);
+    central.push(ch);cdSize+=ch.length;offset+=lh.length+data.length;
+  });
+  var end=new Uint8Array(22),ev=new DataView(end.buffer);
+  ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);
+  ev.setUint32(12,cdSize,true);ev.setUint32(16,offset,true);
+  return new Blob(parts.concat(central,[end]),{type:'application/zip'});
+}
+function download(blob,name){var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},4000)}
+
+/* ---------- state ---------- */
+function seed(){
+  var now=Date.now(),a1=toneDataURL(3,294),a2=toneDataURL(4,330),a3=toneDataURL(2,392);
+  return [
+    {id:'book-1',title:'慢慢读，慢慢想',author:'林间',desc:'关于阅读、时间与自我的一次安静记录。',cover:'',chapters:[
+      {id:'ch-1-a',title:'第一章',entries:[
+        {id:'e1',type:'read',text:'朗读录音 01',audio:a1,duration:3,createdAt:now-172800000},
+        {id:'e2',type:'thought',text:'感想录音 01',audio:a2,duration:4,note:'',createdAt:now-86400000},
+        {id:'e3',type:'text',text:'读到这一段时，忽然觉得"慢下来"本身也是一种进展。',createdAt:now-3600000}
+      ]},
+      {id:'ch-1-b',title:'第二章',entries:[
+        {id:'e4',type:'thought',text:'感想录音 02',audio:a3,duration:2,note:'这里想到，可以把它用在下一章的开头。',createdAt:now-1800000},
+        {id:'e5',type:'read',text:'朗读录音 02',audio:a1,duration:3,createdAt:now-600000}
+      ]}
+    ]},
+    {id:'book-2',title:'山与海之间',author:'远行客',desc:'旅行笔记与途中听到的声音。',cover:'',chapters:[{id:'ch-2-a',title:'第一章',entries:[]}]},
+    {id:'book-3',title:'给自己的信',author:'佚名',desc:'一些没有说出口的话。',cover:'',chapters:[{id:'ch-3-a',title:'第一章',entries:[]}]}
+  ];
+}
+var state={view:'shelf',books:[],currentBookId:null,currentChapterId:null,editMode:false,detailEdit:false,chapterManage:false,descExpanded:false,selectedEntries:{},formReturn:'shelf',form:null,expandedNote:null,modal:null,fabOpen:true,activeAction:'rec-read',suppressClick:false,isRecording:false,recKind:null,recStart:0,recTimer:null,playingId:null,searchQuery:'',focusEntryId:null,starFilter:false,undoFn:null,playbackRate:1,speedOpen:false,audioPaused:false};
+try{var raw=readStore();state.books=raw?JSON.parse(raw):seed()}catch(e){state.books=seed()}
+function persist(){
+  var text=JSON.stringify(state.books);
+  if(NATIVE){try{nativeCall('saveData',[text]);return true}catch(e){toast('保存失败，请检查存储空间');return false}}
+  try{localStorage.setItem(STORE_KEY,text);return true}
+  catch(e){toast('本地空间不足，数据未保存完整','查看存储',function(){navigate('settings')});return false}
+}
+function storageUsed(){try{return new TextEncoder().encode(JSON.stringify(state.books)).length}catch(e){return 0}}
+if(!readStore())persist();
+/* 兼容旧版：把书籍下的记录迁移到默认章节 */
+function migrateChapters(){
+  var changed=false;
+  state.books.forEach(function(b){
+    if(!Array.isArray(b.chapters)){
+      b.chapters=[{id:uid(),title:'第一章',entries:Array.isArray(b.entries)?b.entries:[]}];
+      delete b.entries;changed=true;
+    }
+  });
+  if(changed)persist();
+}
+migrateChapters();
+function currentBook(){return state.books.find(function(b){return b.id===state.currentBookId})}
+function currentChapter(){var b=currentBook();return b&&b.chapters?b.chapters.find(function(c){return c.id===state.currentChapterId}):null}
+function totalRecords(b){return (b.chapters||[]).reduce(function(s,c){return s+(c.entries||[]).length},0)}
+function toast(msg,undoLabel,undoFn){
+  var t=$('#toast');state.undoFn=typeof undoFn==='function'?undoFn:null;
+  t.innerHTML='<span>'+esc(msg)+'</span>'+(state.undoFn?'<button data-action="toast-undo">'+esc(undoLabel||'撤销')+'</button>':'');
+  t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('show');state.undoFn=null},state.undoFn?5000:2200);
+}
+function stopAudio(){
+  if(NATIVE){if(state.playingId)nativeCall('stopAudio',[])}
+  else if(state.audio){try{state.audio.pause()}catch(e){}}
+  state.audio=null;state.playingId=null;state.audioPaused=false;
+}
+
+/* ---------- render ---------- */
+function renderEdge(){
+  var box=$('#edge');if(!box)return;
+  if(state.view!=='detail'||state.modal){box.innerHTML='';return}
+  function item(action,icon,label){
+    return '<button class="dock-item '+action+(state.activeAction===action?' active':'')+'" data-action="'+action+'">'+icon+'<span class="dock-label">'+label+'</span></button>';
+  }
+  var items='';
+  if(state.detailEdit){
+    var selCount=Object.keys(state.selectedEntries).filter(function(k){return state.selectedEntries[k]}).length;
+    items=item('select-all',I.book,'全选')+item('delete-selected',I.trash,'删除所选 ('+selCount+')');
+  }else{
+    items=item('rec-read',I.book,'朗读录音')+item('add-text',I.text,'感想文本')+item('rec-thought',I.mic,'感想录音');
+  }
+  var rec=state.isRecording?'<div class="rec-strip"><i class="rec-dot"></i><span>正在录音 <b id="recTimer">'+fmt(0)+'</b></span><button data-action="stop-rec">完成</button></div>':'';
+  var speed='';
+  if(state.speedOpen){
+    speed='<div class="speed-pop">'+[0.75,1,1.25,1.5].map(function(r){
+      return '<button class="speed-opt'+(state.playbackRate===r?' active':'')+'" data-action="speed-set" data-rate="'+r+'">'+r+'×</button>';
+    }).join('')+'</div>';
+  }
+  box.innerHTML=rec+'<div class="edge-fab"><div class="dock">'+items+'</div>'+speed+'</div>';
+}
+function render(){
+  var screen=$('#screen');screen.className='page'+(state.view==='detail'?' detail':'');
+  if(state.view==='shelf')screen.innerHTML=viewShelf();
+  else if(state.view==='chapters')screen.innerHTML=viewChapters();
+  else if(state.view==='form')screen.innerHTML=viewForm();
+  else if(state.view==='detail')screen.innerHTML=viewDetail();
+  else screen.innerHTML=viewSettings();
+  if(state.playingId&&!state.audioPaused){
+    var playingBtn=document.querySelector('.play-btn[data-id="'+state.playingId+'"]');if(playingBtn)playingBtn.innerHTML=I.pause;
+    var playingBar=document.querySelector('[data-progress="'+state.playingId+'"]');
+    if(playingBar&&state.audio&&isFinite(state.audio.duration)&&state.audio.duration>0)playingBar.style.width=(state.audio.currentTime/state.audio.duration*100)+'%';
+  }
+  if(state.view==='chapters')adjustDesc();
+  renderEdge();
+  renderModal();
+}
+function adjustDesc(){
+  var p=$('#bookDescText'),btn=$('#descToggle');if(!p||!btn)return;
+  p.classList.add('clamp');
+  var overflow=p.scrollHeight>p.clientHeight+2;
+  p.classList.toggle('clamp',overflow&&!state.descExpanded);
+  btn.classList.toggle('hidden',!overflow);
+  btn.textContent=state.descExpanded?'收起':'展开';
+}
+function topbar(left,center,right){
+  return '<header class="topbar"><div class="left">'+left+'</div>'+(center?'<div class="brand">'+esc(center)+'</div>':'')+'<div class="right">'+right+'</div></header>';
+}
+var GRADS=[
+ ['#879E98','#5C7771'],['#B49A86','#8A6F5C'],['#8C9BB2','#5C6B88'],['#A88F9E','#7B6274'],['#9AA98B','#6C7C5E']
+];
+function coverHTML(book,cls){
+  if(book.cover)return '<div class="'+cls+'"><img src="'+esc(book.cover)+'" alt=""><div class="cover-title">'+esc(book.title)+'</div></div>';
+  var g=GRADS[(book.id.charCodeAt(book.id.length-1)||0)%GRADS.length];
+  return '<div class="'+cls+'" style="background:linear-gradient(145deg,'+g[0]+','+g[1]+')"><div class="cover-title">'+esc(book.title)+'</div><div class="cover-sub">'+esc(book.author||'读书录音与笔记')+'</div></div>';
+}
+function viewShelf(){
+  var h=topbar(
+    '<button class="txt-btn" data-action="create">创建</button>',
+    'MY LIBRARY',
+    '<button class="txt-btn" data-action="search">'+I.search+'</button>'+(state.editMode?'<button class="txt-btn" data-action="shelf-edit">完成</button>':'<button class="txt-btn" data-action="shelf-edit">编辑</button><button class="txt-btn" data-action="settings">设置</button>')
+  );
+  h+='<div class="shelf-head"><h1>我的书架</h1><p>把读过的声音，留在这里。</p></div>';
+  if(!state.books.length){
+    h+='<div class="empty">'+I.book+'<div>书架还是空的</div><div style="font-size:12px;margin-top:4px">点击左上角「创建」添加第一本书</div></div>';
+    return h;
+  }
+  h+='<div class="grid">';
+  state.books.forEach(function(b){
+    h+='<div class="book-tile" data-action="open-book" data-id="'+b.id+'">'+coverHTML(b,'cover')+
+      (b.imported?'<span class="import-badge">导入</span>':'')+
+      (state.editMode?'<button class="del-badge" title="删除" data-action="delete-book" data-id="'+b.id+'">×</button>':'')+
+      '<div class="book-meta"><strong>'+esc(b.title)+'</strong><span>'+(b.author?esc(b.author)+' · ':'')+totalRecords(b)+' 条记录</span></div></div>';
+  });
+  return h+'</div>';
+}
+function viewChapters(){
+  var b=currentBook();if(!b)return viewShelf();
+  var h=topbar('<button class="txt-btn" data-action="back">'+I.back+'</button>',null,
+    '<button class="txt-btn" data-action="export-menu" title="导出">导出</button><button class="txt-btn" data-action="chapter-manage">'+(state.chapterManage?'完成':'管理')+'</button><button class="txt-btn" data-action="edit-book">编辑</button>');
+  h+='<div class="info-card"><h2>'+esc(b.title)+'</h2><div class="info-sub">'+(b.author?esc(b.author)+' · ':'')+b.chapters.length+' 章 · '+totalRecords(b)+' 条记录</div>'+
+     (b.desc?'<div class="desc-wrap"><p id="bookDescText" class="'+(state.descExpanded?'':'clamp')+'">'+esc(b.desc)+'</p><button class="desc-toggle hidden" id="descToggle" data-action="toggle-desc">展开</button></div>':'')+'</div>';
+  h+='<div class="group-label">目录</div><div class="chapter-list">';
+  if(!b.chapters.length)h+='<div class="chapter-empty">还没有章节，点击下方按钮创建</div>';
+  b.chapters.forEach(function(c,i){
+    h+='<div class="chapter-row" data-action="open-chapter" data-id="'+c.id+'">'+
+      '<span class="chapter-num">'+String(i+1).padStart(2,'0')+'</span>'+
+      '<span class="chapter-info"><strong>'+esc(c.title)+'</strong><small>'+(c.entries||[]).length+' 条记录</small></span>'+
+      '<svg class="chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>'+
+      (state.chapterManage?'<button class="rename-badge" data-action="rename-chapter" data-id="'+c.id+'" title="重命名章节">'+I.edit+'</button><button class="del-badge" title="删除" data-action="delete-chapter" data-id="'+c.id+'">×</button>':'')+
+      '</div>';
+  });
+  h+='</div><div class="chapter-create"><button class="primary-btn" data-action="new-chapter">＋ 新建章节</button></div>';
+  return h;
+}
+function exportBookMarkdown(){
+  var b=currentBook();if(!b)return;
+  var lines=['# '+(b.title||'未命名'),''];
+  if(b.author)lines.push('作者：'+b.author);
+  if(b.desc)lines.push('',b.desc);
+  lines.push('','> 导出时间：'+timeLabel(Date.now()),'');
+  (b.chapters||[]).forEach(function(c,i){
+    lines.push('## '+(i+1)+'. '+(c.title||'未命名章节'),'');
+    var es=(c.entries||[]).slice().sort(function(x,y){return x.createdAt-y.createdAt});
+    if(!es.length)lines.push('_（暂无记录）_','');
+    es.forEach(function(e){
+      var kind=e.type==='text'?'感想文本':(e.type==='thought'?'感想录音':'朗读录音');
+      lines.push('- **'+timeLabel(e.createdAt)+'** · '+kind+(e.starred?' · ★星标':'')+(e.type==='text'?'':' · '+fmt(e.duration)));
+      if(e.text)lines.push('  '+String(e.text).replace(/\n/g,'\n  '));
+      if(e.note)lines.push('  > 注释：'+String(e.note).replace(/\n/g,'\n  > '));
+      if(e.type!=='text')lines.push('  _（音频请通过「备份到···」导出的 ZIP 保留）_');
+      lines.push('');
+    });
+  });
+  var name=String(b.title||'未命名').replace(/[\\/:*?"<>|]/g,'_')+'.md';
+  var blob=new Blob([lines.join('\n')],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url)},1000);toast('已导出 Markdown');
+}
+function exportAudioZip(){
+  var b=currentBook();if(!b)return;
+  var files=[],manifest=[],seq=0;
+  (b.chapters||[]).forEach(function(c,ci){
+    (c.entries||[]).forEach(function(e){
+      if(!e.audio||e.audio.indexOf('data:')!==0)return;
+      seq++;
+      var name='audio/'+String(ci+1).padStart(2,'0')+'_'+String(seq).padStart(3,'0')+'.'+audioExt(e.audio);
+      files.push({name:name,data:dataUrlToBytes(e.audio)});
+      var kind=e.type==='thought'?'感想录音':'朗读录音';
+      manifest.push(name+'\t'+(c.title||'')+'\t'+timeLabel(e.createdAt)+'\t'+fmt(e.duration)+'\t'+kind+'\t'+bareTitle(e.text||''));
+    });
+  });
+  if(!files.length){toast('这本书没有可导出的录音');return}
+  files.push({name:'索引.txt',data:new TextEncoder().encode('\ufeff'+manifest.join('\n'))});
+  var name=String(b.title||'未命名').replace(/[\\/:*?"<>|]/g,'_')+'_录音.zip';
+  download(buildZip(files),name);toast('已导出录音 ZIP（'+files.length+' 个文件）');
+}
+function copyToClipboard(text){
+  var value=String(text||'');
+  if(!value){toast('内容为空');return}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(function(){toast('已复制')}).catch(function(){fallbackCopy(value)});return}
+  fallbackCopy(value);
+}
+function fallbackCopy(value){
+  var ta=document.createElement('textarea');ta.value=value;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');toast('已复制')}catch(e){toast('复制失败，请手动选择文本')}
+  ta.remove();
+}
+function viewForm(){
+  var f=state.form;
+  return topbar('<button class="txt-btn" data-action="back">'+I.back+'</button>',null,'')+
+  '<div class="form-wrap"><p class="section-label">书籍封面</p><div class="form-main">'+
+  '<label class="cover-upload">'+(f.cover?'<img src="'+esc(f.cover)+'" alt="">':'<div><span class="plus">＋</span>选择图片<br><span style="font-size:11px">从相册上传</span></div>')+
+  '<input type="file" accept="image/*" data-action="cover-file" hidden></label>'+
+  '<div class="fields"><div class="field"><p class="section-label">书名</p><input id="bookTitle" maxlength="60" placeholder="输入书名" value="'+esc(f.title)+'"></div>'+
+  '<div class="field"><p class="section-label">作者</p><input id="bookAuthor" class="author" maxlength="60" placeholder="输入作者" value="'+esc(f.author)+'"></div>'+
+  '<div class="field"><p class="section-label">简介</p><textarea id="bookDesc" placeholder="写点关于这本书的引言…">'+esc(f.desc)+'</textarea></div></div></div>'+
+  '<div class="save-bar"><button class="primary-btn" data-action="save-book">保存</button></div></div>';
+}
+function viewDetail(){
+  var b=currentBook(),c=currentChapter();if(!b||!c)return viewChapters();
+  var h=topbar('<button class="txt-btn" data-action="back">'+I.back+'</button>',null,
+    '<button class="txt-btn" data-action="speed-toggle" title="播放倍速">'+String(state.playbackRate).replace(/\.0+$/,'')+'×</button><button class="txt-btn'+(state.starFilter?' muted':'')+'" data-action="star-filter" title="只看星标">'+I.star+(state.starFilter?' 全部':' 星标')+'</button><button class="txt-btn" data-action="detail-edit">'+(state.detailEdit?'完成':'编辑')+'</button>');
+  h+='<div class="detail-head"><h1>'+esc(c.title)+'</h1><div class="sub">'+esc(b.title)+(b.author?' · '+esc(b.author):'')+' · '+c.entries.length+' 条记录</div></div>';
+  h+='<div class="feed" id="feed">';
+  var list=c.entries.slice().sort(function(x,y){return x.createdAt-y.createdAt});
+  if(state.starFilter)list=list.filter(function(e){return e.starred});
+  function starBtn(e){return '<button class="star-btn'+(e.starred?' on':'')+'" data-action="toggle-star" data-id="'+e.id+'" title="星标">'+I.star+'</button>'}
+  list.forEach(function(e){
+    h+='<div class="feed-item'+(state.detailEdit?' editing':'')+(state.focusEntryId===e.id?' focused':'')+'"><i class="feed-dot"></i>'+
+      (state.detailEdit
+        ? '<div class="feed-head"><label class="pick"><input type="checkbox" data-action="select-entry" data-id="'+e.id+'"'+(state.selectedEntries[e.id]?' checked':'')+'></label><span class="feed-time">'+timeLabel(e.createdAt)+'</span><span class="row-actions">'+
+          '<button data-action="edit-entry" data-id="'+e.id+'" title="编辑">'+I.edit+'</button>'+
+          '<button class="del" data-action="delete-entry" data-id="'+e.id+'" title="删除">×</button></span></div>'
+        : '<span class="feed-time">'+timeLabel(e.createdAt)+'</span>');
+    if(e.type==='text'){
+      h+='<div class="card text" data-entry-id="'+e.id+'" title="长按编辑">'+starBtn(e)+'<button class="copy-btn card-copy" data-action="copy-text" data-id="'+e.id+'" title="复制正文">'+I.copy+'</button><div class="text-body">'+esc(e.text)+'</div></div>';
+    }else{
+      var thought=e.type==='thought';
+      h+='<div class="card '+(thought?'thought':'read')+'" data-entry-id="'+e.id+'" title="长按编辑标题">'+starBtn(e)+'<div class="card-top">'+
+        '<button class="play-btn" data-action="play" data-id="'+e.id+'" aria-label="播放">'+I.play+'</button>'+
+        '<div class="card-info"><div class="name">'+esc(e.text||(thought?'感想录音':'朗读录音'))+'</div><div class="meta">'+(thought?'感想录音':'朗读录音')+' · '+fmt(e.duration)+'</div></div></div>';
+      h+='<div class="card-progress" data-action="seek" data-id="'+e.id+'" title="点击跳转播放位置"><i data-progress="'+e.id+'"></i></div>';
+      if(thought)h+='<button class="note-badge'+(state.expandedNote===e.id?' active':'')+'" data-action="note-toggle" data-id="'+e.id+'" title="编辑注释">注</button>';
+      h+='</div>';
+      if(thought&&(state.expandedNote===e.id||e.note)){
+        h+='<div class="note-bubble"><button class="copy-btn note-copy" data-action="copy-note" data-id="'+e.id+'" title="复制注释">'+I.copy+'</button>';
+        if(state.expandedNote===e.id){
+          h+='<textarea id="noteText" placeholder="记下这段录音引发的思考…">'+esc(e.note||'')+'</textarea><div class="note-actions"><button class="danger" data-action="delete-note" data-id="'+e.id+'">删除</button><button class="cancel" data-action="note-cancel">取消</button><button data-action="note-save" data-id="'+e.id+'">保存</button></div>';
+        }else{
+          h+='<div>'+esc(e.note)+'</div>';
+        }
+        h+='</div>';
+      }
+    }
+    h+='</div>';
+  });
+  h+='</div>';
+  return h;
+}
+function viewSettings(){
+  return topbar('<button class="txt-btn" data-action="back">'+I.back+'</button>','SETTINGS','')+
+  '<div class="settings-body"><div class="shelf-head" style="padding:8px 2px 20px"><h1 style="font-size:24px">设置</h1><p>所有数据只保存在这台设备上</p></div>'+
+  '<div class="group"><h3>数据备份</h3><div class="list-card">'+
+  '<button class="row" data-action="backup-menu"><span class="row-txt"><strong>备份到···</strong><small>本地 ZIP / GitHub / 网盘，仅备份时联网</small></span>'+I.down+'</button>'+
+  '<button class="row" data-action="import-menu"><span class="row-txt"><strong>导入备份</strong><small>从本地 ZIP / GitHub / 网盘恢复数据</small></span>'+I.upload+'</button>'+
+  '<button class="row" data-action="backup-help"><span class="row-txt"><strong>备份帮助</strong><small>GitHub Token 创建、字段说明与常见问题</small></span>'+I.book+'</button>'+
+  '</div></div>'+
+  '<div class="group"><h3>存储容量</h3><div class="list-card"><div class="row storage-row"><div class="storage-head"><strong>已占用</strong><span id="storageText">'+(storageUsed()/1048576).toFixed(2)+' MB / '+(NATIVE?'文件系统':'约 10 MB')+'</span></div><div class="storage-bar"><i style="width:'+Math.min(100,NATIVE?Math.min(100,storageUsed()/536870912*100):storageUsed()/10485760*100).toFixed(1)+'%"></i></div><small>'+(NATIVE?'录音与封面保存在应用私有文件目录，空间取决于设备剩余容量；请定期导出备份。':'录音与封面以浏览器本地数据保存，接近上限时请先导出备份，再清理旧录音或封面。')+
+  '</small></div></div></div>'+
+  '<div class="group"><h3>关于</h3><div class="list-card"><div class="row"><span class="row-txt"><strong>'+(NATIVE?'藤记 · Android 版 v1.0.0':'藤记 · 本地版 v1.11.0')+'</strong><small>'+(NATIVE?'文件系统存储 · 后台录音播放 · 离线运行':'离线运行 · 无需账号 · 无联网请求')+
+  '</small></span></div></div></div>'+
+  '<div class="group"><h3>危险操作</h3><div class="list-card"><button class="row" data-action="clear-all"><span class="row-txt" style="color:#B97066"><strong>清空全部数据</strong><small>删除所有书籍、笔记与录音</small></span>'+I.trash+'</button></div></div>'+
+  '<p class="about-note">'+(NATIVE?'Android 版：数据保存在应用私有文件目录，录音与播放使用前台服务，切到后台仍可继续。建议定期导出备份。':'浏览器原型说明：录音使用设备麦克风权限；音频与封面以本地数据形式保存在浏览器存储中。安装为 Android App 时可替换为原生录音与文件系统 API。')+'</p></div>';
+}
+function searchData(q){
+  var out=[],needle=String(q||'').trim().toLowerCase();if(!needle)return out;
+  state.books.forEach(function(b){
+    if(((b.title||'')+' '+(b.author||'')+' '+(b.desc||'')).toLowerCase().indexOf(needle)>=0)
+      out.push({title:b.title||'未命名',sub:(b.author?b.author+' · ':'')+'书籍 · '+b.chapters.length+' 章',bookId:b.id,chapterId:null,entryId:null});
+    (b.chapters||[]).forEach(function(c){
+      if((c.title||'').toLowerCase().indexOf(needle)>=0)
+        out.push({title:c.title||'未命名章节',sub:b.title+' · 章节',bookId:b.id,chapterId:c.id,entryId:null});
+      (c.entries||[]).forEach(function(e){
+        var text=((e.text||'')+' '+(e.note||'')).toLowerCase();
+        if(text.indexOf(needle)>=0)
+          out.push({title:bareTitle(e.text||(e.type==='text'?'感想文本':'录音')),sub:b.title+' · '+c.title+' · '+timeLabel(e.createdAt)+(e.starred?' · 星标':''),bookId:b.id,chapterId:c.id,entryId:e.id});
+      });
+    });
+  });
+  return out;
+}
+function renderSearchResults(){
+  var box=$('#searchResults');if(!box)return;
+  var q=state.searchQuery.trim();
+  if(!q){box.innerHTML='<p class="modal-hint">输入书名、章节、感想或注释关键词</p>';return}
+  var list=searchData(q);
+  if(!list.length){box.innerHTML='<p class="modal-hint">没有找到相关内容</p>';return}
+  box.innerHTML=list.map(function(r){
+    return '<button class="search-item" data-action="search-result" data-book="'+esc(r.bookId)+'" data-chapter="'+esc(r.chapterId||'')+'" data-entry="'+esc(r.entryId||'')+'">'+
+      '<strong>'+esc(r.title)+'</strong><small class="hit">'+esc(r.sub)+'</small></button>';
+  }).join('');
+}
+function renderModal(){
+  var m=$('#modal'),sheet=$('#sheet');
+  if(!state.modal){m.classList.remove('open');sheet.innerHTML='';document.body.classList.remove('modal-open');return}
+  document.body.classList.add('modal-open');
+  m.classList.add('open');
+  var t=state.modal.type;
+  var chapterInput=t==='chapter'||t==='rename-chapter';
+  var needsSave=['text','edit-text','chapter','rename-chapter','edit-audio'].indexOf(t)>=0;
+  var titles={text:'添加感想文本','edit-text':'编辑感想文本',chapter:'新建章节','rename-chapter':'重命名章节','edit-audio':'编辑录音标题',backup:'备份到···',github:'GitHub 备份','github-repo-list':'Token 可访问的仓库',webdav:'网盘 WebDAV 备份',help:'备份帮助文档',import:'导入备份',search:'全局搜索',export:'导出这本书'};
+  var field='';
+  var cloudMode=state.modal.mode||'backup';
+  if(t==='export')field='<div class="cloud-options">'+
+    '<button class="cloud-opt" data-action="export-md"><strong>导出文本（Markdown）</strong><small>书籍、章节、感想与注释，录音以文字清单呈现</small></button>'+
+    '<button class="cloud-opt" data-action="export-audio"><strong>导出录音（ZIP）</strong><small>打包这本书的全部音频文件并附文字索引</small></button></div>'+
+    '<button class="plain" data-action="modal-close" style="margin-top:12px;padding:8px 12px;border-radius:10px;background:#EDEDE9">关闭</button>';
+  else if(t==='search')field='<div class="search-box">'+I.search+'<input id="searchInput" placeholder="搜索书名、章节、感想、注释" value="'+esc(state.searchQuery)+'"></div><div class="search-results" id="searchResults"></div><button class="plain" data-action="modal-close" style="margin-top:12px;padding:8px 12px;border-radius:10px;background:#EDEDE9">关闭</button>';
+  else if(t==='text')field='<textarea id="modalText" placeholder="写下此刻的想法…"></textarea>';
+  else if(t==='edit-text')field='<textarea id="editTextBody">'+esc(state.modal.value||'')+'</textarea>';
+  else if(chapterInput)field='<input id="chapterTitle" class="modal-input" maxlength="40" placeholder="章节名称" value="'+esc(state.modal.title||'')+'">';
+  else if(t==='edit-audio'){
+    var pre=state.modal.prefix||'感想·';
+    field='<input id="editTitle" class="modal-input" maxlength="80" value="'+esc(state.modal.value||'')+'"><p class="modal-hint">默认前缀「'+pre+' 」。保留则显示「'+pre+'标题」；删除前缀则直接显示标题。</p>';
+  }else if(t==='backup'){
+    field='<div class="cloud-options">'+
+      '<button class="cloud-opt" data-action="backup-local"><strong>本地 ZIP 文件</strong><small>下载到设备，全程离线</small></button>'+
+      '<button class="cloud-opt" data-action="backup-github"><strong>GitHub 私有仓库</strong><small>每次生成带时间戳的 ZIP，保留历史版本</small></button>'+
+      '<button class="cloud-opt" data-action="backup-webdav"><strong>网盘 WebDAV</strong><small>坚果云等支持 WebDAV 的网盘</small></button>'+
+      '<button class="cloud-opt" data-action="backup-help"><strong>查看配置帮助</strong><small>GitHub Token 创建、字段说明、常见问题</small></button>'+
+      '</div><p class="modal-hint">日常使用不联网；只有点击备份 / 导入时才连接对应服务。</p>';
+  }else if(t==='import'){
+    field='<div class="cloud-options">'+
+      '<button class="cloud-opt" data-action="import-local"><strong>本地 ZIP 文件</strong><small>从手机/电脑里选择备份文件</small></button>'+
+      '<button class="cloud-opt" data-action="import-github"><strong>从 GitHub 导入</strong><small>使用已保存的 Token 拉取仓库中的最新备份</small></button>'+
+      '<button class="cloud-opt" data-action="import-webdav"><strong>从网盘 WebDAV 导入</strong><small>使用已保存的网盘配置拉取备份</small></button>'+
+      '</div><p class="modal-hint">导入会把备份中的书籍新增到书架，不会删除或覆盖现有数据。</p>';
+  }else if(t==='github'){
+    var g=cloud.github;
+    field='<div class="field"><p class="section-label">仓库</p><input id="ghRepo" class="modal-input" placeholder="用户名/仓库名" value="'+esc(g.repo)+'"></div>'+
+      '<div class="field"><p class="section-label">分支（留空自动检测）</p><input id="ghBranch" class="modal-input" placeholder="默认分支" value="'+esc(g.branch||'')+'"></div>'+
+      '<div class="field"><p class="section-label">备份目录（每次自动生成带时间戳的 ZIP）</p><input id="ghPath" class="modal-input" value="'+esc(normalizeBackupPath(g.path))+'"></div>'+
+      '<div class="field"><p class="section-label">Personal Access Token</p><input id="ghToken" class="modal-input" type="password" placeholder="仅授予该仓库 Contents 读写" value="'+esc(g.token)+'"></div>'+
+      '<p class="modal-hint">Token 状态：<span id="ghTokenStatus">'+maskSecret(g.token)+'</span>　已持久保存在本机，无需每次输入。</p>'+
+      '<div class="modal-btns">'+(cloudMode==='import'?'<button class="ok" data-action="github-import">从 GitHub 导入</button>':'<button class="ok" data-action="github-upload">备份到 GitHub</button>')+
+      '<button class="plain" data-action="cloud-save">保存配置</button><button class="plain" data-action="github-test">测试连接</button><button class="plain" data-action="github-repos">查看可访问仓库</button><button class="danger" data-action="github-clear-token">清除 Token</button><button class="plain" data-action="cloud-close">关闭</button></div>'+
+      '<p class="modal-hint">私有仓库：Fine-grained Token 需在 Repository access 勾选该仓库，权限勾 Contents 读/写；Classic Token 需 repo 范围（组织仓库再点 Configure SSO）。可直接粘贴仓库网址。Token 仅存本机；单文件上限 100MB。</p>';
+  }else if(t==='github-repo-list'){
+    var repos=state.modal.repos||[];
+    field=repos.length?'<div class="cloud-options">'+repos.map(function(r){
+      return '<button class="cloud-opt" data-action="use-repo" data-repo="'+esc(r)+'"><strong>'+esc(r)+'</strong><small>点击使用此仓库</small></button>';
+    }).join('')+'</div>':'<p class="modal-hint">Token 没有可见仓库。请检查 Token 授权的账号或仓库范围。</p>';
+    field+='<div class="modal-btns"><button class="plain" data-action="back-github">返回</button></div>';
+  }else if(t==='help'){
+    field='<div class="help-body">'+
+      '<h4>三种备份方式</h4><ul>'+
+      '<li><b>本地 ZIP</b>：下载到手机/电脑，完全离线，最安全。</li>'+
+      '<li><b>GitHub 私有仓库</b>：每次备份生成带时间戳的 ZIP，历史版本全部保留；导入默认取最新一份。</li>'+
+      '<li><b>网盘 WebDAV</b>：坚果云等支持 WebDAV 的网盘，同样只在点击时联网。</li></ul>'+
+      '<p>日常读书、录音、写笔记<b>完全不联网</b>；只有你主动点备份 / 导入时才连接服务，也不会自动同步。</p>'+
+
+      '<h4>一、准备 GitHub 私有仓库</h4><ol>'+
+      '<li>打开 <code>github.com</code> → 右上角 <code>+</code> → <code>New repository</code>。</li>'+
+      '<li>填仓库名，例如 <code>audiobook-backup</code>；选 <b>Private</b>（私有）。</li>'+
+      '<li><b>勾选 Add a README file</b>，确保仓库有初始提交和分支。空仓库无法用 API 写入。</li>'+
+      '<li>点 <code>Create repository</code>。</li></ol>'+
+
+      '<h4>二、创建 Token（推荐 Fine-grained）</h4><ol>'+
+      '<li>头像 → <code>Settings</code> → <code>Developer settings</code> → <code>Personal access tokens</code> → <code>Fine-grained tokens</code> → <code>Generate new token</code>。</li>'+
+      '<li>Token name 随意；Expiration 选一个有效期（到期需重新生成）。</li>'+
+      '<li>Resource owner 选你自己的账号（个人仓库就是你的用户名）。</li>'+
+      '<li>Repository access 选 <code>Only select repositories</code>，勾选刚建的备份仓库。</li>'+
+      '<li>Permissions → Repository permissions → <code>Contents</code> 设为 <code>Read and write</code>。</li>'+
+      '<li>点 <code>Generate token</code>，<b>立刻复制</b>保存（页面关闭后不再显示）。</li></ol>'+
+      '<p>也可用 Classic Token：头像 → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token (classic) → 勾 <code>repo</code>。组织仓库需额外 SSO 授权，个人仓库不用。</p>'+
+
+      '<h4>三、在 App 里配置</h4><ol>'+
+      '<li>设置 → 备份到··· → GitHub。</li>'+
+      '<li><b>仓库</b>：粘贴 <code>https://github.com/用户名/仓库名</code>，或直接填 <code>用户名/仓库名</code>；网址会自动转换。</li>'+
+      '<li><b>分支</b>：留空自动检测默认分支（main / master）。只有在你用了其他分支时才填。</li>'+
+      '<li><b>备份目录</b>：默认 <code>backups</code>。每次备份自动生成 <code>audiobook-backup_日期_时间.zip</code>，旧文件不会被覆盖。</li>'+
+      '<li><b>Token</b>：粘贴 <code>github_pat_...</code> 或 <code>ghp_...</code>，不要带 <code>Bearer</code> 前缀。</li>'+
+      '<li>先点 <code>测试连接</code>；显示「连接成功：用户名/仓库名（私有）」即可。</li>'+
+      '<li>点 <code>备份到 GitHub</code>，看到「已备份 N 个文件」即完成。</li></ol>'+
+
+      '<h4>四、导入备份</h4><ol>'+
+      '<li>本地 ZIP：设置 → 导入备份 → 选择 ZIP 文件。</li>'+
+      '<li>GitHub：GitHub 配置页 → 从 GitHub 导入。</li>'+
+      '<li>WebDAV：网盘配置页 → 从网盘导入。</li></ol>'+
+      '<p>导入会把备份中的书籍<b>新增</b>到书架，不会删除或覆盖现有数据。每本导入的书都会在封面左上角显示「导入」标记；ID 冲突时会自动分配新 ID。</p>'+
+
+      '<h4>五、WebDAV 网盘</h4><ul>'+
+      '<li>地址要写完整到文件名，例如 <code>https://dav.example.com/audiobook/backup.zip</code>。</li>'+
+      '<li>账号填 WebDAV 账号；密码建议用「应用密码」而非登录密码。坚果云、Nextcloud 等原生支持。</li>'+
+      '<li><b>百度网盘 / 阿里云盘没有官方 WebDAV</b>：需先自建 AList / OpenList，把网盘转成 <code>http://127.0.0.1:5244/dav/...</code> 再填到这里。</li>'+
+      '<li>浏览器跨域可能被网盘或本地服务拦截；此时最稳妥的是「备份到本地 ZIP」再用网盘客户端上传，导入同理。</li></ul>'+
+
+      '<h4>六、常见问题</h4><ul>'+
+      '<li><b>找不到仓库</b>：用户名/仓库名写错、仓库不存在或没初始提交；点「查看可访问仓库」核对。</li>'+
+      '<li><b>Token 有效但访问不到</b>：Fine-grained Token 没勾选该仓库，需重新编辑 Token 的 Repository access。</li>'+
+      '<li><b>401</b>：Token 无效或过期。<b>403</b>：权限不足或 API 限流。</li>'+
+      '<li><b>413 / 422</b>：ZIP 超过 GitHub Contents API 单文件上限 100MB，删掉长录音或改本地备份。</li>'+
+      '<li><b>仓库里有多个备份文件</b>：这是故意保留的历史版本；导入会自动选文件名时间戳最新的一份，不会覆盖旧备份。</li>'+
+      '<li>列表里没有目标仓库 = Token 授权范围不对，先修 Token 再试。</li></ul>'+
+
+      '<h4>七、安全说明</h4><ul>'+
+      '<li>Token 和密码只保存在本机浏览器，不写进备份 ZIP，也不发往除 GitHub / 网盘外的第三方。</li>'+
+      '<li>建议用私有仓库；Token 只给该仓库 Contents 读写权限，并定期轮换。</li>'+
+      '<li>清除浏览器数据会同时清掉配置，需要重新填写。</li></ul>'+
+      '</div><div class="modal-btns"><button class="plain" data-action="cloud-close">关闭</button></div>';
+  }else if(t==='webdav'){
+    var w=cloud.webdav;
+    field='<div class="field"><p class="section-label">WebDAV 地址（含文件名）</p><input id="davUrl" class="modal-input" placeholder="https://dav.example.com/backup.zip" value="'+esc(w.url)+'"></div>'+
+      '<div class="field"><p class="section-label">账号</p><input id="davUser" class="modal-input" value="'+esc(w.user)+'"></div>'+
+      '<div class="field"><p class="section-label">密码 / 应用密码</p><input id="davPass" class="modal-input" type="password" value="'+esc(w.pass)+'"></div>'+
+      '<p class="modal-hint">密码状态：<span id="davPassStatus">'+maskSecret(w.pass)+'</span>　配置已持久保存在本机。</p>'+
+      '<div class="modal-btns">'+(cloudMode==='import'?'<button class="ok" data-action="webdav-import">从网盘导入</button>':'<button class="ok" data-action="webdav-upload">上传到网盘</button>')+
+      '<button class="plain" data-action="cloud-save">保存配置</button><button class="danger" data-action="webdav-clear-pass">清除密码</button><button class="plain" data-action="cloud-close">关闭</button></div>'+
+      '<p class="modal-hint">地址必须完整到 .zip 文件，例如 <code>https://dav.jianguoyun.com/dav/backup/audiobook.zip</code>。百度网盘 / 阿里云盘没有官方 WebDAV，需 AList / OpenList 桥接；浏览器跨域常被拦截，最稳妥用本地 ZIP + 网盘客户端。</p>';
+  }
+  var heading=titles[t]||'导出备份';
+  if((t==='github'||t==='webdav')&&cloudMode==='import')heading=t==='github'?'从 GitHub 导入':'从网盘导入';
+  sheet.innerHTML='<h3>'+heading+'</h3>'+field+
+    (needsSave?'<div class="sheet-actions"><button class="cancel" data-action="modal-close">取消</button><button class="ok" data-action="modal-save">保存</button></div>':'');
+  if(t==='search'){renderSearchResults();setTimeout(function(){var si=$('#searchInput');if(si)si.focus()},0)}
+  if(t==='text'||t==='edit-text'||chapterInput||t==='edit-audio')setTimeout(function(){
+    var el=t==='text'?$('#modalText'):t==='edit-text'?$('#editTextBody'):chapterInput?$('#chapterTitle'):$('#editTitle');
+    if(!el)return;
+    el.focus();
+    if(t==='rename-chapter')el.select();
+    else if(t==='edit-audio')el.setSelectionRange(el.value.length,el.value.length);
+  },260);
+}
+
+/* ---------- long press ---------- */
+var pressTimer=null;
+function entryById(id){var c=currentChapter();return c&&c.entries?c.entries.find(function(e){return e.id===id}):null}
+var TITLE_PREFIXES=['朗读·','感想·','录音·'];
+function bareTitle(text){
+  if(!text)return'';
+  var m=text.match(/^\[(?:朗读|感想|录音)·(.+)\]$/);if(m)return m[1];
+  for(var i=0;i<TITLE_PREFIXES.length;i++){
+    if(text.indexOf(TITLE_PREFIXES[i])===0)return text.slice(3).replace(/^\s+/,'');
+  }
+  return text;
+}
+function splitTitle(raw){
+  var v=String(raw||'').trim();
+  for(var i=0;i<TITLE_PREFIXES.length;i++){
+    var p=TITLE_PREFIXES[i];
+    if(v.indexOf(p)===0)return {prefix:p,body:v.slice(p.length).replace(/^\s+/,'').trim()};
+  }
+  return {prefix:'',body:v};
+}
+function openEntryEditor(id){
+  var e=entryById(id);if(!e)return;
+  state.suppressClick=true;setTimeout(function(){state.suppressClick=false},500);
+  if(e.type==='text')state.modal={type:'edit-text',id:id,value:e.text};
+  else{
+    var prefix=e.type==='read'?'朗读·':'感想·';
+    state.modal={type:'edit-audio',id:id,prefix:prefix,value:prefix+' '+bareTitle(e.text)};
+  }
+  renderModal();
+  if(navigator.vibrate)navigator.vibrate(12);
+}
+function beginPress(ev){
+  var el=ev.target&&ev.target.closest?ev.target.closest('[data-entry-id]'):null;
+  if(!el||ev.target.closest('button')||ev.target.closest('[data-action]'))return;
+  var id=el.dataset.entryId;
+  clearTimeout(pressTimer);
+  pressTimer=setTimeout(function(){openEntryEditor(id)},550);
+}
+function endPress(){clearTimeout(pressTimer);pressTimer=null}
+function selectedCount(){return Object.keys(state.selectedEntries).filter(function(k){return state.selectedEntries[k]}).length}
+function updateSelCount(){var el=$('#selCount');if(el)el.textContent='删除所选 ('+selectedCount()+')'}
+
+/* ---------- actions ---------- */
+function navigate(view){state.modal=null;state.expandedNote=null;state.fabOpen=true;if(view!=='detail'){stopAudio();state.detailEdit=false;state.selectedEntries={};state.starFilter=false;state.focusEntryId=null}state.view=view;render()}
+function openForm(book,from){
+  state.formReturn=from||'shelf';
+  state.form={id:book?book.id:null,title:book?book.title:'',author:book?book.author||'':'',desc:book?book.desc||'':'',cover:book?book.cover||'':''};
+  navigate('form');
+}
+function saveBook(){
+  var f=state.form,title=f.title.trim();
+  if(!title){toast('请先填写书名');return}
+  if(f.id){
+    var b=state.books.find(function(x){return x.id===f.id});
+    if(b){
+      if(b.title!==title)delete b.imported;
+      b.title=title;b.author=f.author.trim();b.desc=f.desc.trim();b.cover=f.cover;
+    }
+  }
+  else state.books.push({id:uid(),title:title,author:f.author.trim(),desc:f.desc.trim(),cover:f.cover,chapters:[{id:uid(),title:'第一章',entries:[]}]});
+  if(!persist())return;
+  navigate(state.formReturn);toast('已保存');
+}
+function addEntry(e){var c=currentChapter();if(!c)return;c.entries.push(e);persist();render();requestAnimationFrame(function(){var p=$('#screen');if(p)p.scrollTop=p.scrollHeight})}
+window.audioOnProgress=function(id,current,duration){
+  var bar=document.querySelector('[data-progress="'+id+'"]');
+  if(bar&&isFinite(duration)&&duration>0)bar.style.width=(current/duration*100)+'%';
+};
+window.audioOnEnded=function(id){
+  var bar=document.querySelector('[data-progress="'+id+'"]');if(bar)bar.style.width='0%';
+  var btn=document.querySelector('.play-btn[data-id="'+id+'"]');if(btn)btn.innerHTML=I.play;
+  state.audio=null;state.playingId=null;state.audioPaused=false;
+};
+window.recordingFinished=function(kind,dataUrl,duration){
+  state.isRecording=false;state.recKind=null;clearInterval(state.recTimer);state.recTimer=null;
+  if(!dataUrl){renderEdge();return}
+  addEntry({id:uid(),type:kind,text:kind==='read'?'朗读录音':'感想录音',audio:dataUrl,duration:duration||1,note:'',createdAt:Date.now()});
+  toast(kind==='read'?'朗读录音已插入时间轴':'感想录音已插入时间轴');
+};
+function playEntry(id,btn){
+  var c=currentChapter(),e=c&&c.entries.find(function(x){return x.id===id});if(!e)return;
+  if(state.playingId===id){
+    if(state.audioPaused){
+      if(NATIVE)nativeCall('resumeAudio',[]);else if(state.audio)state.audio.play().catch(function(){});
+      state.audioPaused=false;btn.innerHTML=I.pause;return;
+    }
+    if(NATIVE)nativeCall('pauseAudio',[]);else if(state.audio)state.audio.pause();
+    state.audioPaused=true;btn.innerHTML=I.play;return;
+  }
+  if(NATIVE&&state.playingId)nativeCall('stopAudio',[]);
+  if(state.audio){state.audio.pause();state.audio=null}
+  document.querySelectorAll('.play-btn').forEach(function(x){x.innerHTML=I.play});
+  if(!e.audio){toast('该演示卡片没有音频文件');return}
+  if(NATIVE){
+    state.audio=null;state.playingId=id;state.audioPaused=false;btn.innerHTML=I.pause;
+    nativeCall('playAudio',[e.audio,String(state.playbackRate),id]);return;
+  }
+  var a=new Audio(e.audio);a.playbackRate=state.playbackRate;state.audio=a;state.playingId=id;state.audioPaused=false;btn.innerHTML=I.pause;
+  a.ontimeupdate=function(){window.audioOnProgress(id,a.currentTime,a.duration)};
+  a.onended=a.onerror=function(){window.audioOnEnded(id)};
+  a.play().catch(function(){toast('无法播放该音频');btn.innerHTML=I.play});
+}
+
+/* ---------- recording ---------- */
+async function startRecording(kind){
+  stopAudio();
+  if(NATIVE){
+    state.isRecording=true;state.recKind=kind;state.recStart=Date.now();render();
+    nativeCall('startRecording',[kind]);return;
+  }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){toast('当前浏览器不支持录音');return}
+  var stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+  catch(err){toast('无法访问麦克风，请检查权限');return}
+  var mime='';
+  ['audio/webm;codecs=opus','audio/webm','audio/mp4'].some(function(m){if(MediaRecorder.isTypeSupported(m)){mime=m;return true}return false});
+  var rec;
+  try{rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined)}catch(e){stream.getTracks().forEach(function(t){t.stop()});toast('录音初始化失败');return}
+  var chunks=[];
+  rec.ondataavailable=function(ev){if(ev.data&&ev.data.size)chunks.push(ev.data)};
+  rec.onstop=async function(){
+    stream.getTracks().forEach(function(t){t.stop()});
+    clearInterval(state.recTimer);state.recTimer=null;state.isRecording=false;
+    var blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});
+    if(!blob.size){render();toast('录音为空，未插入');return}
+    var url=await blobToDataURL(blob);
+    var dur=await probeDuration(url);
+    if(!dur)dur=Math.max(1,(Date.now()-state.recStart)/1000);
+    addEntry({id:uid(),type:kind,text:kind==='read'?'朗读录音':'感想录音',audio:url,duration:dur,note:'',createdAt:Date.now()});
+    toast(kind==='read'?'朗读录音已插入时间轴':'感想录音已插入时间轴');
+  };
+  rec.start();state.recorder=rec;state.isRecording=true;state.recKind=kind;state.recStart=Date.now();render();
+  state.recTimer=setInterval(function(){var t=$('#recTimer');if(t)t.textContent=fmt((Date.now()-state.recStart)/1000)},300);
+}
+function stopRecording(){if(NATIVE){nativeCall('stopRecording',[]);return}if(state.recorder&&state.recorder.state!=='inactive')state.recorder.stop();else{state.isRecording=false;render()}}
+
+/* ---------- backup ---------- */
+function createBackupBlob(){
+  var files=[],enc=new TextEncoder();
+  var data={app:'藤记',version:2,exportedAt:new Date().toISOString(),books:state.books.map(function(b){
+    var book={id:b.id,title:b.title,author:b.author||'',desc:b.desc,chapters:[]};
+    if(b.cover&&b.cover.indexOf('data:image/')===0){
+      var name='covers/'+b.id+'.jpg';files.push({name:name,data:dataUrlToBytes(b.cover)});book.coverFile=name;
+    }
+    (b.chapters||[]).forEach(function(c){
+      var chapter={id:c.id,title:c.title,entries:[]};
+      (c.entries||[]).forEach(function(e){
+        var ent=Object.assign({},e);
+        if(e.audio&&e.audio.indexOf('data:audio/')===0){
+          var an='audio/'+e.id+'.'+audioExt(e.audio);files.push({name:an,data:dataUrlToBytes(e.audio)});ent.audioFile=an;delete ent.audio;
+        }
+        chapter.entries.push(ent);
+      });
+      book.chapters.push(chapter);
+    });
+    return book;
+  })};
+  files.unshift({name:'data.json',data:enc.encode(JSON.stringify(data,null,2))});
+  var d=new Date(),stamp=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  return {blob:buildZip(files),count:files.length,stamp:stamp};
+}
+function markBackup(){writePref('lastBackupAt',Date.now())}
+function checkBackupReminder(){
+  var last=parseInt(readPref('lastBackupAt')||'0',10);
+  if(!last||Date.now()-last>7*86400000){
+    toast('距上次备份已超过 7 天','去备份',function(){state.modal={type:'backup'};renderModal();renderEdge()});
+  }
+}
+function backup(){
+  var r=createBackupBlob();
+  download(r.blob,'听书笔记备份_'+r.stamp+'.zip');
+  markBackup();toast('已导出 '+r.count+' 个文件');
+}
+
+/* ---------- cloud backup / restore ---------- */
+var CLOUD_KEY='audiobook_cloud_config_v1';
+var cloud={github:{repo:'',branch:'main',path:'backups',token:''},webdav:{url:'',user:'',pass:''}};
+try{
+  var cr=localStorage.getItem(CLOUD_KEY);
+  if(cr){var cp=JSON.parse(cr);cloud.github=Object.assign(cloud.github,cp.github||{});cloud.webdav=Object.assign(cloud.webdav,cp.webdav||{})}
+}catch(e){}
+function saveCloud(){try{localStorage.setItem(CLOUD_KEY,JSON.stringify(cloud));return true}catch(e){toast('配置保存失败');return false}}
+function cloudModeOf(){return (state.modal&&state.modal.mode)||'backup'}
+function maskSecret(v){
+  var s=String(v||'');
+  if(!s)return'未保存';
+  return s.length>10?s.slice(0,4)+'…'+s.slice(-4):'已保存';
+}
+function normalizeBackupPath(v){
+  var p=String(v||'backups').trim().replace(/^\/+|\/+$/g,'');
+  if(/\.zip$/i.test(p))p=p.replace(/\/[^/]+$/,'');
+  return p||'backups';
+}
+function backupSortKey(name){
+  var m=String(name||'').match(/audiobook-backup_(\d{4}-\d{2}-\d{2})_(\d{6})_(\d{4})\.zip$/i);
+  return m?m[1].replace(/-/g,'')+m[2]+m[3]:'0000000000000000';
+}
+function backupFileName(stamp){
+  var d=new Date(),hh=String(d.getHours()).padStart(2,'0'),mm=String(d.getMinutes()).padStart(2,'0'),ss=String(d.getSeconds()).padStart(2,'0');
+  return 'audiobook-backup_'+stamp+'_'+hh+mm+ss+'_'+String(Date.now()).slice(-4)+'.zip';
+}
+function normalizeRepo(v){
+  var s=String(v||'').trim().split(/[?#]/)[0].replace(/\/+$/,'');
+  var m=s.match(/github\.com[:/]([^/]+)\/([^/]+)$/i);
+  if(m)return m[1]+'/'+m[2].replace(/\.git$/i,'');
+  return s.replace(/^https?:\/\//i,'');
+}
+function readCloudInputs(){
+  var ids=['ghRepo','ghBranch','ghPath','ghToken','davUrl','davUser','davPass'],vals={};
+  ids.forEach(function(id){var el=$('#'+id);if(el)vals[id]=el.value.trim()});
+  if(vals.ghRepo!==undefined)cloud.github.repo=normalizeRepo(vals.ghRepo);
+  if(vals.ghBranch!==undefined)cloud.github.branch=vals.ghBranch;
+  if(vals.ghPath!==undefined)cloud.github.path=normalizeBackupPath(vals.ghPath);
+  if(vals.ghToken!==undefined)cloud.github.token=vals.ghToken.replace(/^Bearer\s+/i,'');
+  if(vals.davUrl!==undefined)cloud.webdav.url=vals.davUrl;
+  if(vals.davUser!==undefined)cloud.webdav.user=vals.davUser;
+  if(vals.davPass!==undefined)cloud.webdav.pass=vals.davPass;
+  saveCloud();
+  var repoEl=$('#ghRepo');if(repoEl)repoEl.value=cloud.github.repo;
+  var gs=$('#ghTokenStatus');if(gs)gs.textContent=maskSecret(cloud.github.token);
+  var ds=$('#davPassStatus');if(ds)ds.textContent=maskSecret(cloud.webdav.pass);
+}
+function unzip(bytes){
+  var dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),files={},i=0;
+  while(i+30<=bytes.length&&dv.getUint32(i,true)===0x04034b50){
+    var nameLen=dv.getUint16(i+26,true),extraLen=dv.getUint16(i+28,true),size=dv.getUint32(i+18,true);
+    var start=i+30+nameLen+extraLen;
+    var name=new TextDecoder().decode(bytes.subarray(i+30,i+30+nameLen));
+    files[name]=bytes.subarray(start,start+size);
+    i=start+size;
+  }
+  return files;
+}
+function mimeFor(name){
+  if(/\.wav$/i.test(name))return'audio/wav';
+  if(/\.webm$/i.test(name))return'audio/webm';
+  if(/\.mp3$/i.test(name))return'audio/mpeg';
+  if(/\.jpe?g$/i.test(name))return'image/jpeg';
+  return'application/octet-stream';
+}
+function bytesToDataURL(bytes,mime){
+  return new Promise(function(res){
+    var r=new FileReader();r.onload=function(){res(r.result)};r.readAsDataURL(new Blob([bytes],{type:mime}));
+  });
+}
+function decodeBackupBuffer(buf){
+  var bytes=new Uint8Array(buf);
+  if(bytes.length>1&&bytes[0]===0x50&&bytes[1]===0x4B)return buf;
+  var text=new TextDecoder().decode(bytes);
+  try{
+    var obj=JSON.parse(text);
+    if(obj&&obj.content&&obj.encoding==='base64'){
+      var bin=atob(String(obj.content).replace(/\s/g,'')),out=new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
+      return out.buffer;
+    }
+  }catch(e){}
+  throw new Error('下载的不是本应用导出的 ZIP 备份文件');
+}
+async function restoreFromBytes(buf,label){
+  buf=decodeBackupBuffer(buf);
+  var files=unzip(new Uint8Array(buf)),raw=files['data.json'];
+  if(!raw)throw new Error('备份 ZIP 中缺少 data.json，文件可能已损坏');
+  var data;
+  try{data=JSON.parse(new TextDecoder().decode(raw))}
+  catch(e){throw new Error('备份中的 data.json 无法解析，文件可能已损坏')}
+  var books=[];
+  var used={};state.books.forEach(function(b){used[b.id]=true});
+  for(var b of (data.books||[])){
+    var book={id:b.id||uid(),title:b.title||'未命名',author:b.author||'',desc:b.desc||'',cover:'',chapters:[]};
+    if(used[book.id])book.id=uid();
+    used[book.id]=true;
+    book.imported=true;
+    if(b.coverFile&&files[b.coverFile])book.cover=await bytesToDataURL(files[b.coverFile],mimeFor(b.coverFile));
+    for(var c of (b.chapters||[])){
+      var ch={id:c.id||uid(),title:c.title||'第一章',entries:[]};
+      for(var e of (c.entries||[])){
+        var en=Object.assign({},e);
+        if(e.audioFile&&files[e.audioFile])en.audio=await bytesToDataURL(files[e.audioFile],mimeFor(e.audioFile));
+        ch.entries.push(en);
+      }
+      book.chapters.push(ch);
+    }
+    if(!book.chapters.length)book.chapters=[{id:uid(),title:'第一章',entries:[]}];
+    books.push(book);
+  }
+  if(!books.length)throw new Error('备份中没有书籍数据');
+  state.books=state.books.concat(books);
+  persist();navigate('shelf');toast('已从'+(label?'「'+label+'」':'备份')+'新增 '+books.length+' 本书');
+}
+function ghBase(repo,path){
+  var seg=String(repo||'').split('/').filter(Boolean);
+  if(seg.length!==2)throw new Error('仓库格式应为 用户名/仓库名');
+  return 'https://api.github.com/repos/'+seg.map(encodeURIComponent).join('/')+'/contents/'+String(path||'').split('/').map(encodeURIComponent).join('/');
+}
+function ghHeaders(){
+  return {'Authorization':'Bearer '+cloud.github.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+}
+function ghError(status,what){
+  if(status===401)return what+'：Token 无效或已过期';
+  if(status===403)return what+'：Token 权限不足或被限流';
+  if(status===404)return what+'：仓库不存在、分支不存在或 Token 无权访问';
+  if(status===413||status===422)return what+'：文件过大（GitHub 单文件上限 100MB）';
+  return what+'：HTTP '+status;
+}
+function ghRepoUrl(){
+  var seg=String(cloud.github.repo||'').split('/').filter(Boolean);
+  if(seg.length!==2)throw new Error('仓库格式应为 用户名/仓库名');
+  return 'https://api.github.com/repos/'+seg.map(encodeURIComponent).join('/');
+}
+async function safeJson(res,what){
+  try{return await res.json()}
+  catch(e){throw new Error(what+'：返回内容不是 JSON（可能被代理或缓存改写）')}
+}
+async function ghValidateToken(){
+  var res=await fetch('https://api.github.com/user',{headers:ghHeaders(),cache:'no-store'});
+  if(!res.ok)throw new Error(ghError(res.status,'Token 校验失败'));
+  return await safeJson(res,'Token 校验');
+}
+async function ghInfo(){
+  var url=ghRepoUrl(),res=await fetch(url,{headers:ghHeaders(),cache:'no-store'});
+  if(!res.ok){
+    if(res.status===404){
+      var anon=await fetch(url,{cache:'no-store'});
+      await ghValidateToken();
+      if(anon.ok)throw new Error('Token 无权访问该仓库：请在 Fine-grained Token 中授权此仓库，或 Classic Token 勾选 repo');
+      throw new Error('Token 有效，但访问不到该仓库：检查用户名/仓库名是否正确；私有仓库需先授权 Token');
+    }
+    throw new Error(ghError(res.status,'仓库检查失败'));
+  }
+  return await safeJson(res,'仓库信息');
+}
+async function ghResolveBranch(info){
+  var want=cloud.github.branch||info.default_branch||'main';
+  var res=await fetch(ghRepoUrl()+'/branches/'+encodeURIComponent(want),{headers:ghHeaders(),cache:'no-store'});
+  if(!res.ok&&info.default_branch&&want!==info.default_branch)want=info.default_branch;
+  cloud.github.branch=want;saveCloud();
+  return want;
+}
+async function githubUpload(){
+  var cfg=cloud.github;
+  if(!cfg.token||!cfg.repo)throw new Error('请先填写 Token 和仓库');
+  var info=await ghInfo();
+  var branch=await ghResolveBranch(info);
+  var r=createBackupBlob(),dir=normalizeBackupPath(cfg.path),name=backupFileName(r.stamp);
+  var url=ghBase(cfg.repo,dir+'/'+name),buf=await r.blob.arrayBuffer();
+  var body={message:'Backup '+r.stamp+' '+name,content:bytesToBase64(new Uint8Array(buf)),branch:branch};
+  var put=await fetch(url,{method:'PUT',headers:Object.assign(ghHeaders(),{'Content-Type':'application/json'}),body:JSON.stringify(body),cache:'no-store'});
+  if(!put.ok)throw new Error(ghError(put.status,'上传失败'));
+  toast('已备份 '+r.count+' 个文件 → '+dir+'/'+name);
+}
+async function githubImport(){
+  var cfg=cloud.github;
+  if(!cfg.token||!cfg.repo)throw new Error('请先填写 Token 和仓库');
+  var info=await ghInfo();
+  var branch=await ghResolveBranch(info);
+  var dir=normalizeBackupPath(cfg.path);
+  var listUrl=ghBase(cfg.repo,dir)+'?ref='+encodeURIComponent(branch)+'&per_page=1000&t='+Date.now();
+  var listRes=await fetch(listUrl,{headers:ghHeaders(),cache:'no-store'});
+  if(!listRes.ok)throw new Error(listRes.status===404?'仓库备份目录中还没有文件':ghError(listRes.status,'读取备份目录失败'));
+  var list=await safeJson(listRes,'读取备份目录');
+  var zips=list.filter(function(x){return /\.zip$/i.test(x.name)}).sort(function(a,b){
+    var ka=backupSortKey(a.name),kb=backupSortKey(b.name);
+    return kb===ka?b.name.localeCompare(a.name):kb.localeCompare(ka);
+  });
+  if(!zips.length)throw new Error('备份目录中没有 ZIP 文件');
+  var rawUrl=ghBase(cfg.repo,dir+'/'+zips[0].name)+'?ref='+encodeURIComponent(branch)+'&t='+Date.now();
+  var res=await fetch(rawUrl,{headers:Object.assign(ghHeaders(),{'Accept':'application/vnd.github.raw+json'}),cache:'no-store'});
+  if(!res.ok)throw new Error(ghError(res.status,'下载备份失败'));
+  await restoreFromBytes(await res.arrayBuffer(),zips[0].name);
+}
+function davHeaders(){
+  var cfg=cloud.webdav;
+  return {'Authorization':'Basic '+btoa(unescape(encodeURIComponent(cfg.user+':'+cfg.pass)))};
+}
+function validateDavUrl(){
+  var cfg=cloud.webdav;
+  if(!cfg.url)throw new Error('请先填写网盘 WebDAV 地址');
+  if(!/\.zip($|\?)/i.test(cfg.url))throw new Error('WebDAV 地址需完整到 .zip 文件名，例如 https://dav.jianguoyun.com/dav/backup/audiobook.zip');
+  return cfg.url;
+}
+function davFetch(url,options){
+  return fetch(url,options).catch(function(e){
+    throw new Error('浏览器跨域请求被拦截（CORS）。请改用「本地 ZIP + 网盘客户端」，或在原生 App 中使用系统网络栈');
+  });
+}
+async function webdavUpload(){
+  var url=validateDavUrl(),r=createBackupBlob();
+  var res=await davFetch(url,{method:'PUT',headers:Object.assign(davHeaders(),{'Content-Type':'application/zip'}),body:await r.blob.arrayBuffer()});
+  if(!res.ok&&res.status!==201&&res.status!==204)throw new Error('上传失败：HTTP '+res.status+'（检查地址、应用密码或权限）');
+  toast('已备份 '+r.count+' 个文件到网盘');
+}
+async function webdavImport(){
+  var url=validateDavUrl();
+  var res=await davFetch(url,{headers:davHeaders()});
+  if(!res.ok)throw new Error('下载失败：HTTP '+res.status);
+  await restoreFromBytes(await res.arrayBuffer(),'网盘备份');
+}
+function runCloud(fn,done){
+  Promise.resolve().then(fn).then(function(){if(done)done()}).catch(function(e){toast('操作失败：'+((e&&e.message)||'未知错误'))});
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',function(ev){
+  if(state.suppressClick){state.suppressClick=false;ev.preventDefault();ev.stopPropagation();return}
+  var el=ev.target.closest('[data-action]');if(!el)return;
+  var a=el.dataset.action,id=el.dataset.id;
+  var inFab=!!el.closest('.edge-fab');
+  if(inFab){state.activeAction=a;renderEdge()}
+  if(state.speedOpen&&!el.closest('.speed-pop')&&a!=='speed-toggle'){state.speedOpen=false;renderEdge()}
+  if(a==='toast-undo'){var fn=state.undoFn;state.undoFn=null;$('#toast').classList.remove('show');if(fn)fn();return}
+  if(a==='search'){state.searchQuery='';state.modal={type:'search'};renderModal()}
+  else if(a==='search-result'){
+    var bid=el.dataset.book,cid=el.dataset.chapter,eid=el.dataset.entry;
+    state.currentBookId=bid;if(cid)state.currentChapterId=cid;
+    state.focusEntryId=eid||null;state.modal=null;renderModal();navigate('detail');
+    setTimeout(function(){var t=eid?document.querySelector('.feed-item.focused'):document.querySelector('.detail-head');if(t)t.scrollIntoView({block:'center',behavior:'smooth'})},0);
+  }
+  else if(a==='create')openForm(null,'shelf');
+  else if(a==='shelf-edit'){state.editMode=!state.editMode;render()}
+  else if(a==='settings')navigate('settings');
+  else if(a==='back'){
+    if(state.view==='detail')navigate('chapters');
+    else if(state.view==='form')navigate(state.formReturn);
+    else navigate('shelf');
+  }
+  else if(a==='open-book'){if(state.editMode)return;state.currentBookId=id;state.chapterManage=false;state.descExpanded=false;navigate('chapters')}
+  else if(a==='open-chapter'){state.currentChapterId=id;state.detailEdit=false;state.expandedNote=null;navigate('detail')}
+  else if(a==='edit-book'){var eb=currentBook();if(eb)openForm(eb,'chapters')}
+  else if(a==='chapter-manage'){state.chapterManage=!state.chapterManage;render()}
+  else if(a==='toggle-desc'){state.descExpanded=!state.descExpanded;render()}
+  else if(a==='rename-chapter'){
+    var rb=currentBook(),rc=rb&&rb.chapters.find(function(c){return c.id===id});
+    if(rc){state.modal={type:'rename-chapter',title:rc.title,id:rc.id};renderModal()}
+  }
+  else if(a==='new-chapter'){state.modal={type:'chapter'};renderModal()}
+  else if(a==='delete-chapter'){
+    var db=currentBook();
+    if(db&&confirm('删除该章节及其全部笔记和录音？')){
+      var ci=db.chapters.findIndex(function(c){return c.id===id}),removedChapter=db.chapters.splice(ci,1)[0];
+      persist();render();toast('章节已删除','撤销',function(){db.chapters.splice(Math.max(0,ci),0,removedChapter);persist();render()});
+    }
+  }
+  else if(a==='delete-book'){
+    ev.stopPropagation();
+    if(confirm('确定删除这本书及其全部笔记和录音吗？')){
+      var bi=state.books.findIndex(function(b){return b.id===id}),removedBook=state.books.splice(bi,1)[0];
+      persist();render();toast('已删除','撤销',function(){state.books.splice(Math.max(0,bi),0,removedBook);persist();render()});
+    }
+  }
+  else if(a==='export-menu'){state.modal={type:'export'};renderModal()}
+  else if(a==='export-md'){state.modal=null;renderModal();renderEdge();exportBookMarkdown()}
+  else if(a==='export-audio'){state.modal=null;renderModal();renderEdge();exportAudioZip()}
+  else if(a==='save-book')saveBook();
+  else if(a==='detail-edit'){state.detailEdit=!state.detailEdit;state.selectedEntries={};state.activeAction=state.detailEdit?'select-all':'rec-read';render()}
+  else if(a==='star-filter'){state.starFilter=!state.starFilter;render()}
+  else if(a==='toggle-star'){var se=entryById(id);if(se){se.starred=!se.starred;persist();render();toast(se.starred?'已加星标':'已取消星标')}}
+  else if(a==='copy-text'){var ce=entryById(id);if(ce)copyToClipboard(ce.text)}
+  else if(a==='copy-note'){var ne2=entryById(id),ta2=$('#noteText');copyToClipboard(ta2&&state.expandedNote===id?ta2.value:(ne2&&ne2.note||''))}
+  else if(a==='delete-entry'){
+    var bc=currentChapter();
+    if(bc&&confirm('删除这条记录？')){
+      var ei=bc.entries.findIndex(function(e){return e.id===id}),removedEntry=bc.entries.splice(ei,1)[0];
+      delete state.selectedEntries[id];persist();render();
+      toast('已删除','撤销',function(){bc.entries.splice(Math.max(0,ei),0,removedEntry);persist();render()});
+    }
+  }
+  else if(a==='edit-entry')openEntryEditor(id);
+  else if(a==='select-all'){
+    var sa=currentChapter();if(sa){sa.entries.forEach(function(e){state.selectedEntries[e.id]=true});document.querySelectorAll('[data-action="select-entry"]').forEach(function(cb){cb.checked=true});updateSelCount()}
+  }
+  else if(a==='delete-selected'){
+    var sc=currentChapter();if(!sc||!selectedCount()){toast('请先选择要删除的记录');return}
+    if(confirm('删除选中的 '+selectedCount()+' 条记录？')){
+      var removedEntries=sc.entries.filter(function(e){return state.selectedEntries[e.id]});
+      sc.entries=sc.entries.filter(function(e){return !state.selectedEntries[e.id]});
+      state.selectedEntries={};persist();render();
+      toast('已删除 '+removedEntries.length+' 条','撤销',function(){sc.entries=sc.entries.concat(removedEntries).sort(function(x,y){return x.createdAt-y.createdAt});persist();render()});
+    }
+  }
+  else if(a==='play')playEntry(id,el);
+  else if(a==='speed-toggle'){state.speedOpen=!state.speedOpen;renderEdge()}
+  else if(a==='speed-set'){
+    state.playbackRate=parseFloat(el.dataset.rate)||1;
+    if(NATIVE)nativeCall('setRate',[String(state.playbackRate)]);
+    if(state.audio)state.audio.playbackRate=state.playbackRate;
+    state.speedOpen=false;render();
+  }
+  else if(a==='seek'){
+    var rect=el.getBoundingClientRect(),ratio=Math.max(0,Math.min(1,(ev.clientX-rect.left)/rect.width));
+    if(!state.audio||state.playingId!==id){
+      var pb=document.querySelector('.play-btn[data-id="'+id+'"]');
+      if(pb)playEntry(id,pb);
+    }
+    if(NATIVE){
+      nativeCall('seekAudio',[String(ratio)]);
+      var nativeBar=el.querySelector('[data-progress]');if(nativeBar)nativeBar.style.width=(ratio*100)+'%';
+      state.audioPaused=false;return;
+    }
+    var au=state.audio;
+    if(au&&state.playingId===id){
+      function applySeek(){
+        if(isFinite(au.duration)&&au.duration>0){
+          au.currentTime=ratio*au.duration;
+          var bar=el.querySelector('[data-progress]');if(bar)bar.style.width=(ratio*100)+'%';
+        }
+      }
+      if(isFinite(au.duration)&&au.duration>0)applySeek();
+      else au.addEventListener('loadedmetadata',applySeek,{once:true});
+    }
+  }
+  else if(a==='note-toggle'){state.expandedNote=state.expandedNote===id?null:id;render();if(state.expandedNote)setTimeout(function(){var t=$('#noteText');if(t)t.focus()},0)}
+  else if(a==='note-save'){
+    var bk2=currentChapter(),e2=bk2&&bk2.entries.find(function(x){return x.id===id}),t2=$('#noteText');
+    if(e2&&t2){e2.note=t2.value.trim();persist()}
+    state.expandedNote=null;render();toast('注释已保存');
+  }
+  else if(a==='note-cancel'){state.expandedNote=null;render()}
+  else if(a==='delete-note'){
+    var ne=entryById(id);
+    if(ne&&confirm('删除这条注释？')){
+      var oldNote=ne.note;ne.note='';state.expandedNote=null;persist();render();
+      toast('注释已删除','撤销',function(){var target=entryById(id);if(target){target.note=oldNote;persist();render()}});
+    }
+  }
+  else if(a==='add-text'){state.modal={type:'text'};renderModal()}
+  else if(a==='modal-close'){
+    if(state.modal&&(state.modal.type==='github'||state.modal.type==='webdav'))readCloudInputs();
+    state.modal=null;renderModal();renderEdge();
+  }
+  else if(a==='modal-save'){
+    if(state.modal.type==='edit-audio'){
+      var input=$('#editTitle'),parsed=splitTitle(input?input.value:'');
+      if(!parsed.body){toast('请输入标题');return}
+      var ae=entryById(state.modal.id);
+      if(ae)ae.text=parsed.prefix?parsed.prefix+parsed.body:parsed.body;
+      persist();state.modal=null;render();toast('标题已更新');
+    }else if(state.modal.type==='edit-text'){
+      var et=$('#editTextBody'),body=et?et.value.trim():'';
+      if(!body){toast('请输入感想内容');return}
+      var te=entryById(state.modal.id);
+      if(te)te.text=body;
+      persist();state.modal=null;render();toast('感想已更新');
+    }else if(state.modal.type==='chapter'||state.modal.type==='rename-chapter'){
+      var renaming=state.modal.type==='rename-chapter';
+      var ct=$('#chapterTitle'),title=ct?ct.value.trim():'';
+      if(!title){toast('请输入章节名称');return}
+      var cb=currentBook();if(!cb)return;
+      if(renaming){
+        var target=cb.chapters.find(function(c){return c.id===state.modal.id});
+        if(!target){state.modal=null;renderModal();renderEdge();return}
+        target.title=title;
+      }else cb.chapters.push({id:uid(),title:title,entries:[]});
+      persist();state.modal=null;render();toast(renaming?'章节名已更新':'章节已创建');
+    }else{
+      var t3=$('#modalText'),txt=t3?t3.value.trim():'';
+      if(!txt){toast('请输入感想内容');return}
+      addEntry({id:uid(),type:'text',text:txt,createdAt:Date.now()});state.modal=null;renderModal();renderEdge();toast('感想已添加');
+    }
+  }
+  else if(a==='rec-read'){if(state.isRecording)stopRecording();else startRecording('read')}
+  else if(a==='rec-thought'){if(state.isRecording)stopRecording();else startRecording('thought')}
+  else if(a==='stop-rec')stopRecording();
+  else if(a==='backup-menu'){state.modal={type:'backup'};renderModal()}
+  else if(a==='backup-help'){state.modal={type:'help'};renderModal()}
+  else if(a==='import-menu'){state.modal={type:'import'};renderModal()}
+  else if(a==='import-github'||a==='import-webdav'){
+    state.modal={type:a==='import-github'?'github':'webdav',mode:'import'};renderModal();
+    toast('点下方「从'+(a==='import-github'?' GitHub':'网盘')+'导入」');
+  }
+  else if(a==='backup-local'){state.modal=null;renderModal();renderEdge();backup()}
+  else if(a==='backup-github'){state.modal={type:'github',mode:'backup'};renderModal()}
+  else if(a==='backup-webdav'){state.modal={type:'webdav',mode:'backup'};renderModal()}
+  else if(a==='cloud-close'){
+    if(state.modal&&(state.modal.type==='github'||state.modal.type==='webdav'))readCloudInputs();
+    state.modal=null;renderModal();renderEdge();
+  }
+  else if(a==='cloud-save'){readCloudInputs();toast('配置已保存到本机')}
+  else if(a==='github-clear-token'){var gm=cloudModeOf();cloud.github.token='';saveCloud();state.modal={type:'github',mode:gm};renderModal();toast('已清除 Token')}
+  else if(a==='webdav-clear-pass'){var wm=cloudModeOf();cloud.webdav.pass='';saveCloud();state.modal={type:'webdav',mode:wm};renderModal();toast('已清除密码')}
+  else if(a==='github-test'){
+    readCloudInputs();
+    runCloud(async function(){var info=await ghInfo();toast('连接成功：'+info.full_name+(info.private?'（私有）':'（公开）'))});
+  }
+  else if(a==='github-repos'){
+    readCloudInputs();
+    runCloud(async function(){
+      await ghValidateToken();
+      var res=await fetch('https://api.github.com/user/repos?per_page=100&sort=updated',{headers:ghHeaders(),cache:'no-store'});
+      if(!res.ok)throw new Error(ghError(res.status,'读取仓库列表失败'));
+      var list=await safeJson(res,'读取仓库列表');
+      state.modal={type:'github-repo-list',mode:cloudModeOf(),repos:list.map(function(r){return r.full_name})};
+      renderModal();
+    });
+  }
+  else if(a==='use-repo'){
+    cloud.github.repo=el.dataset.repo;saveCloud();state.modal={type:'github',mode:cloudModeOf()};renderModal();toast('已选择仓库');
+  }
+  else if(a==='back-github'){state.modal={type:'github',mode:cloudModeOf()};renderModal()}
+  else if(a==='github-upload'||a==='github-import'||a==='webdav-upload'||a==='webdav-import'){
+    readCloudInputs();
+    var task=a==='github-upload'?githubUpload:a==='github-import'?githubImport:a==='webdav-upload'?webdavUpload:webdavImport;
+    runCloud(task,function(){state.modal=null;renderModal();renderEdge()});
+  }
+  else if(a==='import-local'){var f=$('#importZip');if(f)f.click()}
+  else if(a==='clear-all'){
+    if(confirm('确定清空全部数据吗？此操作不可恢复。')){
+      state.books=[];state.currentBookId=null;persist();navigate('shelf');toast('已清空');
+    }
+  }
+});
+['touchstart','mousedown'].forEach(function(t){document.addEventListener(t,beginPress,{passive:true})});
+['touchend','touchcancel','touchmove','mouseup','mouseleave','mousemove'].forEach(function(t){document.addEventListener(t,endPress,{passive:true})});
+document.addEventListener('input',function(ev){
+  if(ev.target.id==='bookTitle')state.form.title=ev.target.value;
+  else if(ev.target.id==='bookAuthor')state.form.author=ev.target.value;
+  else if(ev.target.id==='bookDesc')state.form.desc=ev.target.value;
+  else if(ev.target.id==='searchInput'){state.searchQuery=ev.target.value;renderSearchResults()}
+});
+document.addEventListener('change',function(ev){
+  if(ev.target.id==='importZip'){
+    var f=ev.target.files&&ev.target.files[0];
+    if(f)f.arrayBuffer().then(function(buf){return restoreFromBytes(buf)}).catch(function(e){toast((e&&e.message)||'导入失败')});
+    ev.target.value='';return;
+  }
+  if(ev.target.dataset.action==='select-entry'){
+    state.selectedEntries[ev.target.dataset.id]=ev.target.checked;updateSelCount();return;
+  }
+  if(ev.target.dataset.action!=='cover-file')return;
+  var file=ev.target.files&&ev.target.files[0];if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var max=720,scale=Math.min(1,max/Math.max(img.width,img.height)),w=Math.round(img.width*scale),h=Math.round(img.height*scale);
+      var c=document.createElement('canvas');c.width=w;c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      state.form.cover=c.toDataURL('image/jpeg',.82);render();toast('封面已选择');
+    };
+    img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&state.modal){state.modal=null;renderModal();renderEdge()}});
+window.addEventListener('beforeunload',stopAudio);
+
+render();
+})();
+</script>
+</body>
+</html>

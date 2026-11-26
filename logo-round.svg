@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="g" cx="42%" cy="36%" r="72%">
+      <stop offset="0" stop-color="#8FB0A8"/>
+      <stop offset="0.62" stop-color="#7A9D96"/>
+      <stop offset="1" stop-color="#61847D"/>
+    </radialGradient>
+    <clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath>
+    <filter id="paper" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.06"/></feComponentTransfer>
+    </filter>
+  </defs>
+  <g clip-path="url(#c)">
+    <circle cx="256" cy="256" r="256" fill="url(#g)"/>
+    <circle cx="256" cy="256" r="252" fill="#FFFFFF" filter="url(#paper)" opacity="0.5"/>
+    <circle cx="256" cy="256" r="236" fill="none" stroke="#F4EAD9" stroke-width="5" opacity="0.8"/>
+    <path d="M162 382C214 368 232 320 216 272C200 224 222 182 282 162C316 151 338 132 350 110" fill="none" stroke="#FFFDF6" stroke-width="22" stroke-linecap="round"/>
+    <path d="M162 384C162 346 154 324 140 302" fill="none" stroke="#FFFDF6" stroke-width="14" stroke-linecap="round" opacity="0.92"/>
+    <path d="M192 384C196 352 190 330 178 308" fill="none" stroke="#FFFDF6" stroke-width="14" stroke-linecap="round" opacity="0.92"/>
+    <path d="M118 384C110 352 110 332 118 308" fill="none" stroke="#FFFDF6" stroke-width="12" stroke-linecap="round" opacity="0.78"/>
+    <g transform="translate(350 110)">
+      <circle cx="0" cy="-27" r="24" fill="#F7CDC3"/>
+      <circle cx="26" cy="-8" r="24" fill="#F7CDC3"/>
+      <circle cx="16" cy="25" r="24" fill="#F7CDC3"/>
+      <circle cx="-16" cy="25" r="24" fill="#F7CDC3"/>
+      <circle cx="-26" cy="-8" r="24" fill="#F7CDC3"/>
+      <circle cx="0" cy="0" r="15" fill="#FFF8E8"/>
+    </g>
+  </g>
+</svg>
